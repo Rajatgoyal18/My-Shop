@@ -1,0 +1,9 @@
+{
+  "name": "Goyal Garments",
+  "short_name": "Goyal Garments",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#faf7f2",
+  "theme_color": "#7b1e2e",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

@@ -1,0 +1,221 @@
+import { supabase, isDemo } from './supabase'
+import { processImage, blobToDataUrl } from './images'
+import { uid } from './format'
+
+const BUCKET = 'product-images'
+let cache = null
+
+// ───────────── images ─────────────
+
+const thumbPathOf = (path) => path.replace(/(\.\w+)$/, '.thumb$1')
+
+export function imageUrl(path, { thumb = false } = {}) {
+  if (!path) return null
+  if (path.startsWith('data:') || path.startsWith('http')) return path
+  const p = thumb ? thumbPathOf(path) : path
+  return supabase.storage.from(BUCKET).getPublicUrl(p).data.publicUrl
+}
+
+async function uploadImage(file) {
+  const { full, thumb, ext } = await processImage(file)
+  if (isDemo) return blobToDataUrl(full)
+  const path = `${uid()}.${ext}`
+  const opts = { contentType: full.type, cacheControl: '31536000', upsert: false }
+  const a = await supabase.storage.from(BUCKET).upload(path, full, opts)
+  if (a.error) throw a.error
+  const b = await supabase.storage.from(BUCKET).upload(thumbPathOf(path), thumb, opts)
+  if (b.error) throw b.error
+  return path
+}
+
+async function removeImages(paths) {
+  if (isDemo) return
+  const real = paths.filter((p) => p && !p.startsWith('data:') && !p.startsWith('http'))
+  if (!real.length) return
+  // Best effort: agar photo delete na ho to bhi product save rehna chahiye
+  await supabase.storage.from(BUCKET).remove(real.flatMap((p) => [p, thumbPathOf(p)]))
+}
+
+// ───────────── products ─────────────
+
+function normalize(row) {
+  return {
+    ...row,
+    price: Number(row.price) || 0,
+    mrp: row.mrp ? Number(row.mrp) : null,
+    sizes: row.sizes || [],
+    images: row.images || [],
+    in_stock: row.in_stock !== false,
+  }
+}
+
+export const peekProducts = () => cache
+
+export async function listProducts({ force = false } = {}) {
+  if (cache && !force) return cache
+  if (isDemo) {
+    cache = demoLoad()
+  } else {
+    const { data, error } = await supabase.from('products').select('*').order('created_at', { ascending: false })
+    if (error) throw error
+    cache = data.map(normalize)
+  }
+  return cache
+}
+
+export async function getProduct(id) {
+  const hit = cache?.find((p) => String(p.id) === String(id))
+  if (hit) return hit
+  if (isDemo) return demoLoad().find((p) => p.id === id) || null
+  const { data, error } = await supabase.from('products').select('*').eq('id', id).maybeSingle()
+  if (error) throw error
+  return data ? normalize(data) : null
+}
+
+/**
+ * images: ordered list of { path } (already uploaded) or { file } (new)
+ * onProgress(done, total) called while uploading photos
+ */
+export async function saveProduct({ id, fields, images, onProgress }) {
+  const newCount = images.filter((i) => i.file).length
+  let done = 0
+  onProgress?.(0, newCount)
+  const paths = []
+  for (const img of images) {
+    if (img.file) {
+      paths.push(await uploadImage(img.file))
+      onProgress?.(++done, newCount)
+    } else {
+      paths.push(img.path)
+    }
+  }
+
+  const row = { ...fields, images: paths }
+  let saved
+  let removed = []
+
+  if (isDemo) {
+    const list = demoLoad()
+    if (id) {
+      const i = list.findIndex((p) => p.id === id)
+      saved = { ...list[i], ...row }
+      list[i] = saved
+    } else {
+      saved = { id: uid(), created_at: new Date().toISOString(), ...row }
+      list.unshift(saved)
+    }
+    demoSave(list)
+  } else if (id) {
+    const old = await getProduct(id)
+    removed = (old?.images || []).filter((p) => !paths.includes(p))
+    const { data, error } = await supabase.from('products').update(row).eq('id', id).select().single()
+    if (error) throw error
+    saved = data
+  } else {
+    const { data, error } = await supabase.from('products').insert(row).select().single()
+    if (error) throw error
+    saved = data
+  }
+
+  await removeImages(removed).catch(() => {})
+  cache = null
+  return normalize(saved)
+}
+
+export async function setInStock(id, in_stock) {
+  if (isDemo) {
+    const list = demoLoad()
+    const p = list.find((x) => x.id === id)
+    if (p) p.in_stock = in_stock
+    demoSave(list)
+  } else {
+    const { error } = await supabase.from('products').update({ in_stock }).eq('id', id)
+    if (error) throw error
+  }
+  cache = cache?.map((p) => (p.id === id ? { ...p, in_stock } : p)) || null
+}
+
+export async function deleteProduct(product) {
+  if (isDemo) {
+    demoSave(demoLoad().filter((p) => p.id !== product.id))
+  } else {
+    const { error } = await supabase.from('products').delete().eq('id', product.id)
+    if (error) throw error
+    await removeImages(product.images).catch(() => {})
+  }
+  cache = cache?.filter((p) => p.id !== product.id) || null
+}
+
+// ───────────── admin auth ─────────────
+
+const DEMO_SESSION = 'gg_demo_session'
+
+export async function getAdminSession() {
+  if (isDemo) return localStorage.getItem(DEMO_SESSION) ? { email: localStorage.getItem(DEMO_SESSION) } : null
+  const { data } = await supabase.auth.getSession()
+  if (!data.session) return null
+  const { data: ok } = await supabase.rpc('is_admin')
+  return ok ? { email: data.session.user.email } : null
+}
+
+export async function signIn(email, password) {
+  if (isDemo) {
+    localStorage.setItem(DEMO_SESSION, email || 'demo@shop')
+    return { email }
+  }
+  const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+  if (error) throw new Error('Email ya password galat hai.')
+  const { data: ok } = await supabase.rpc('is_admin')
+  if (!ok) {
+    await supabase.auth.signOut()
+    throw new Error('Is account ko admin access nahi hai.')
+  }
+  return { email: data.user.email }
+}
+
+export async function signOut() {
+  if (isDemo) localStorage.removeItem(DEMO_SESSION)
+  else await supabase.auth.signOut()
+}
+
+// ───────────── demo mode (no Supabase) ─────────────
+
+const DEMO_KEY = 'gg_demo_products_v1'
+
+function demoLoad() {
+  try {
+    const raw = localStorage.getItem(DEMO_KEY)
+    if (raw) return JSON.parse(raw).map(normalize)
+  } catch {
+    /* reseed */
+  }
+  const seed = demoSeed()
+  localStorage.setItem(DEMO_KEY, JSON.stringify(seed))
+  return seed.map(normalize)
+}
+
+function demoSave(list) {
+  try {
+    localStorage.setItem(DEMO_KEY, JSON.stringify(list))
+  } catch {
+    throw new Error('Demo storage full ho gaya — kuch items delete karein.')
+  }
+}
+
+function art(emoji, c1, c2) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="800" height="1000" fill="url(#g)"/><text x="400" y="560" font-size="340" text-anchor="middle">${emoji}</text></svg>`
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+}
+
+function demoSeed() {
+  const day = 86400000
+  const at = (d) => new Date(Date.now() - d * day).toISOString()
+  return [
+    { id: 'd1', title: 'Banarasi Silk Saree', brand: 'Kashi Weaves', category: 'women', price: 4499, mrp: 5999, sizes: ['Free Size'], in_stock: true, created_at: at(1), description: 'Pure Banarasi silk with zari border. Comes with unstitched blouse piece.', images: [art('🥻', '#f6d6d6', '#c9707f'), art('✨', '#f3e1c7', '#c79a5b')] },
+    { id: 'd2', title: 'Classic Denim Jacket', brand: 'Goyal Fashion', category: 'men', price: 2299, mrp: 2999, sizes: ['M', 'L', 'XL'], in_stock: true, created_at: at(2), description: '100% cotton denim, modern fit with reinforced stitching.', images: [art('🧥', '#d7e3f1', '#5c7fa8')] },
+    { id: 'd3', title: 'Kids Party Frock', brand: 'Little Star', category: 'kids', price: 899, mrp: null, sizes: ['2-3Y', '3-4Y', '4-5Y'], in_stock: true, created_at: at(4), description: 'Soft net frock with satin lining, perfect for birthdays.', images: [art('👗', '#fde7f0', '#e58db3')] },
+    { id: 'd4', title: 'Cotton Formal Shirt', brand: 'Peter Fort', category: 'men', price: 1199, mrp: 1599, sizes: ['S', 'M', 'L', 'XL', 'XXL'], in_stock: false, created_at: at(14), description: 'Breathable cotton, wrinkle-resistant. Ideal for office wear.', images: [art('👔', '#e8eef0', '#8aa4ad')] },
+    { id: 'd5', title: 'Anarkali Kurta Set', brand: 'Rang Riwaaz', category: 'women', price: 2799, mrp: 3499, sizes: ['S', 'M', 'L', 'XL'], in_stock: true, created_at: at(20), description: 'Rayon anarkali with dupatta and palazzo. Hand block print.', images: [art('👘', '#efe3f6', '#9a6fb5')] },
+    { id: 'd6', title: 'Boys Track Suit', brand: 'Sporty Kids', category: 'kids', price: 749, mrp: 999, sizes: ['6-8Y', '8-10Y', '10-12Y'], in_stock: true, created_at: at(30), description: 'Comfortable polyester track suit for school and play.', images: [art('👕', '#ddf1e6', '#58a57f')] },
+  ]
+}
