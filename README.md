@@ -48,9 +48,9 @@ Bina Supabase keys ke app **demo mode** mein chalti hai (sample items, data sirf
 5. Link milega, jaise `goyal-garments.vercel.app`. Yahi customers ko bhejo.
    Papa ke phone pe `…/admin` kholke "Add to Home screen" kar do.
 
-### 4. Supabase ko jagaye rakho (optional, recommended)
-Free Supabase project 7 din bina activity ke pause ho jaata hai. GitHub repo → Settings → Secrets → Actions
-mein `SUPABASE_URL` aur `SUPABASE_ANON_KEY` daal do; `.github/workflows/keepalive.yml` har 3 din ping karega.
+### 4. Supabase ko jagaye rakhna
+Free Supabase project 7 din bina activity ke pause ho jaata hai. Iske liye `frontend/api/keepalive.js` +
+`vercel.json` ka cron roz Supabase ko ping karta hai — kuch karna nahi hai.
 Agar kabhi pause ho bhi jaaye to Supabase dashboard pe "Restore" dabao, data safe rehta hai.
 
 ## Free limits (kaafi hain)

@@ -7,15 +7,15 @@ export const SHOP = {
   tagline: 'Clothing for the whole family',
 
   // Phone number jo website pe dikhega aur "Call" button pe lagega
-  phone: '+91 99999 99999',
+  phone: '+91 98154 26660',
 
   // WhatsApp number: country code + number, bina "+" aur spaces ke (e.g. 919876543210)
-  whatsapp: '919999999999',
+  whatsapp: '919815426660',
 
-  address: 'Main Market, Your City',
+  address: 'Street No. 6, opp. Ice Factory, back side of Nirankari Bhawan, Nai Basti, Bathinda, Punjab 151001',
   // Google Maps pe dukaan ka link (optional) — Maps kholo → Share → Copy link
-  mapsUrl: '',
-  hours: 'Open daily · 10:00 AM – 9:00 PM',
+  mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Goyal+Garments+Nai+Basti+Bathinda',
+  hours: 'Mon–Sat 9 AM – 8:30 PM · Sun 9 AM – 6:30 PM',
 }
 
 export const CATEGORIES = [
