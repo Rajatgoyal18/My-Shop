@@ -1,58 +1,159 @@
-# Goyal Garments — Shop Catalog
+<div align="center">
 
-Customers link kholke saare items (photos, price, sizes) dekhte hain aur **WhatsApp / Call** se order dete hain.
-Papa `/admin` pe login karke phone se naye items + photos daalte hain.
+# Goyal Garments
 
-**Stack (sab free):** React + Vite (frontend) · Supabase (database + photo storage + login) · Vercel (hosting)
+**An online catalog for a family clothing store in Bathinda, Punjab.**
+Customers browse the latest arrivals and order by WhatsApp or phone call.
+The owner adds new stock, with photos, straight from their phone.
+
+**[goyal-garments.vercel.app](https://goyal-garments.vercel.app)**
+
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Storage-3ECF8E?logo=supabase&logoColor=white)
+![Vercel](https://img.shields.io/badge/Hosted%20on-Vercel-000?logo=vercel&logoColor=white)
+![Cost](https://img.shields.io/badge/Running%20cost-%E2%82%B90-brightgreen)
+
+</div>
+
+---
+
+## Features
+
+### For customers
+- **Browse the collection:** a fast, mobile-first product grid with photos, prices and sizes.
+- **Search and filter:** search by name or brand, filter by Men / Women / Kids, sort by newest or price.
+- **Clear pricing:** discounts are calculated from MRP, and items show **New**, **% off** and **Sold out** badges.
+- **Product pages:** a swipeable photo gallery with a full-screen view, plus available sizes and details.
+- **One-tap ordering:** *Order on WhatsApp* opens a chat with the item name, price and link already filled in. There is also *Call to order*.
+- **Shareable links:** every product has its own link that previews well in WhatsApp.
+- **Automatic dark mode:** follows the phone's system setting.
+
+### For the shop owner (`/admin`)
+- **Phone-friendly panel:** large buttons and simple forms.
+- **Add items in seconds:** take photos with the camera or pick from the gallery (up to 6 per item), then add name, price, MRP, category, brand, sizes and a description.
+- **Automatic photo compression:** a 5 MB photo is reduced to about 150 KB in the browser before upload, which saves storage and data.
+- **Stock toggle:** mark an item *Sold out* or *In stock* with one tap.
+- **Edit or delete** any item at any time. Removed photos are also cleaned out of storage.
+- **Secure by design:** only accounts on the admin allow-list can make changes, and public sign-ups are disabled.
+
+---
+
+## Architecture
 
 ```
-frontend/          ← poori app yahi hai
-  src/config.js    ← dukaan ka naam, phone, WhatsApp, address yahan badlo
-supabase/schema.sql← database setup (ek baar run karna hai)
-backend/           ← purana Express server — ab use nahi hota
-old-version/       ← purane frontend ka backup
+ Customer / Owner (browser)
+          │
+          ▼
+ ┌──────────────────┐        ┌───────────────────────────────┐
+ │  Vercel          │        │  Supabase                     │
+ │  React + Vite    │──────▶ │  • Postgres  (products)       │
+ │  static site     │        │  • Storage   (product photos) │
+ │  + daily cron    │──ping─▶│  • Auth      (owner login)    │
+ └──────────────────┘        └───────────────────────────────┘
 ```
 
-## Local pe chalao
+- **No custom backend server.** The browser talks directly to Supabase.
+- **Security** is enforced in the database through Row Level Security:
+  - anyone can *read* products;
+  - only users in the `admins` table can *insert, update or delete* products and photos.
+- **Keep-alive:** free Supabase projects pause after 7 days without activity. A Vercel cron job (`/api/keepalive`) pings the database daily to prevent this.
 
-```powershell
+---
+
+## Project structure
+
+```
+.
+├── frontend/                 # The web app (deployed to Vercel)
+│   ├── src/
+│   │   ├── config.js         # ← Shop name, phone, WhatsApp, address, hours
+│   │   ├── pages/            # Home, Product, Admin, Editor
+│   │   ├── components/       # Cards, layout, icons, toasts
+│   │   ├── lib/
+│   │   │   ├── store.js      # All data access (Supabase + local demo mode)
+│   │   │   ├── images.js     # In-browser photo compression
+│   │   │   └── supabase.js   # Supabase client
+│   │   └── styles.css        # Design system and all styles
+│   ├── api/keepalive.js      # Daily cron endpoint
+│   └── vercel.json           # SPA routing + cron schedule
+├── supabase/schema.sql       # Database tables, security rules, storage bucket
+├── backend/                  # Legacy Express server (no longer used)
+└── old-version/              # Backup of the original frontend
+```
+
+---
+
+## Running locally
+
+**Requirements:** Node.js 18 or newer.
+
+```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-Bina Supabase keys ke app **demo mode** mein chalti hai (sample items, data sirf browser mein).
-`/admin` pe koi bhi email/password se login ho jaata hai.
+Open http://localhost:5173.
 
-## Deploy karo (one-time, ~20 min, ₹0)
+- **Without a `.env` file** the app runs in **demo mode**. It shows sample products and saves data only in your browser. Any email and password work at `/admin`.
+- **To use the real database**, copy `frontend/.env.example` to `frontend/.env` and fill in:
 
-### 1. Supabase (database + photos)
-1. https://supabase.com pe free account → **New project** (region: Mumbai).
-2. **SQL Editor** → New query → `supabase/schema.sql` ka poora content paste → **Run**.
-3. **Authentication → Sign In / Providers** → "Allow new users to sign up" **OFF** kar do.
-4. **Authentication → Users → Add user** → papa ka email + password, "Auto Confirm User" ✔.
-5. SQL Editor mein (email badal ke) run karo:
+  ```env
+  VITE_SUPABASE_URL=https://<project-ref>.supabase.co
+  VITE_SUPABASE_ANON_KEY=<anon-or-publishable-key>
+  ```
+
+  Both values are public by design. Your data is protected by the database rules, not by keeping these values secret.
+
+---
+
+## Deploying from scratch
+
+### 1. Supabase
+1. Create a free project at [supabase.com](https://supabase.com). Choose the **South Asia (Mumbai)** region.
+2. Open **SQL Editor**, paste the contents of [`supabase/schema.sql`](supabase/schema.sql) and click **Run**.
+3. Go to **Authentication → Sign In / Providers** and turn **off** "Allow new users to sign up".
+4. Go to **Authentication → Users → Add user** and create the owner's account. Tick **Auto Confirm User**.
+5. Add that account to the admin allow-list:
    ```sql
-   insert into public.admins (user_id) select id from auth.users where email = 'papa@example.com';
+   insert into public.admins (user_id)
+   select id from auth.users where email = 'owner@example.com';
    ```
-6. **Project Settings → API** se `Project URL` aur `anon`/publishable key copy karo.
+6. Copy the **Project URL** and the **anon / publishable key** from **Project Settings → API**.
 
-### 2. Local test with real database
-`frontend/.env` banao (`.env.example` copy karke) aur dono values daalo → `npm run dev` → `/admin` pe papa ke login se ek item daal ke dekho.
+### 2. Vercel
+1. Import this repository at [vercel.com/new](https://vercel.com/new).
+2. Set **Root Directory** to `frontend`. Vite is detected automatically.
+3. Add the environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+4. Click **Deploy**. After this, every push to `main` redeploys the site automatically.
 
-### 3. Vercel (website live)
-1. Ye folder GitHub pe push karo (`.gitignore` secrets ko bahar rakhta hai).
-2. https://vercel.com → GitHub se login → **Add New Project** → repo chuno.
-3. **Root Directory:** `frontend` · Framework: Vite (auto).
-4. **Environment Variables:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` daalo → **Deploy**.
-5. Link milega, jaise `goyal-garments.vercel.app`. Yahi customers ko bhejo.
-   Papa ke phone pe `…/admin` kholke "Add to Home screen" kar do.
+---
 
-### 4. Supabase ko jagaye rakhna
-Free Supabase project 7 din bina activity ke pause ho jaata hai. Iske liye `frontend/api/keepalive.js` +
-`vercel.json` ka cron roz Supabase ko ping karta hai — kuch karna nahi hai.
-Agar kabhi pause ho bhi jaaye to Supabase dashboard pe "Restore" dabao, data safe rehta hai.
+## Common tasks
 
-## Free limits (kaafi hain)
-- Supabase storage 1 GB → photos phone pe hi compress hoti hain (~150 KB each) → **~5000+ photos**
-- Vercel / Supabase bandwidth: chhoti dukaan ke liye kaafi
+| Task | How |
+|---|---|
+| Change phone, WhatsApp, address or hours | Edit [`frontend/src/config.js`](frontend/src/config.js) and push |
+| Add another admin | Create the user in Supabase Auth, then run the `insert into public.admins …` query |
+| Remove an admin | `delete from public.admins where user_id = (select id from auth.users where email = '…');` |
+| Reset the owner's password | Supabase → Authentication → Users → ⋯ → *Send password recovery* |
+| Add a category | Add it to `CATEGORIES` in `config.js` **and** to the `category` check in `schema.sql` |
+| Supabase project paused | Supabase dashboard → **Restore project**. No data is lost |
+
+---
+
+## Free-tier limits
+
+| Resource | Free allowance | What it means here |
+|---|---|---|
+| Supabase storage | 1 GB | ~5,000+ compressed product photos |
+| Supabase database | 500 MB | Hundreds of thousands of products |
+| Supabase egress | 5 GB / month | Plenty for a local shop's traffic |
+| Vercel bandwidth | 100 GB / month | More than enough |
+
+---
+
+## License
+
+[MIT](LICENSE) © 2026 Rajat Goyal

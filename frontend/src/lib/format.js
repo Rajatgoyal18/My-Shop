@@ -21,7 +21,7 @@ export const telLink = () => `tel:${SHOP.phone.replace(/[^\d+]/g, '')}`
 export function whatsappLink(product) {
   let text = `Namaste ${SHOP.name}! 🙏`
   if (product) {
-    text += `\n\nMujhe ye item chahiye:\n*${product.title}*`
+    text += `\n\nI’m interested in this item:\n*${product.title}*`
     if (product.brand) text += ` (${product.brand})`
     text += `\nPrice: ${formatPrice(product.price)}`
     if (product.sizes?.length) text += `\nSize: `

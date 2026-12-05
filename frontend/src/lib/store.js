@@ -32,7 +32,7 @@ async function removeImages(paths) {
   if (isDemo) return
   const real = paths.filter((p) => p && !p.startsWith('data:') && !p.startsWith('http'))
   if (!real.length) return
-  // Best effort: agar photo delete na ho to bhi product save rehna chahiye
+  // Best effort: a failed photo cleanup must not fail the product save
   await supabase.storage.from(BUCKET).remove(real.flatMap((p) => [p, thumbPathOf(p)]))
 }
 
@@ -164,11 +164,11 @@ export async function signIn(email, password) {
     return { email }
   }
   const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
-  if (error) throw new Error('Email ya password galat hai.')
+  if (error) throw new Error('Incorrect email or password.')
   const { data: ok } = await supabase.rpc('is_admin')
   if (!ok) {
     await supabase.auth.signOut()
-    throw new Error('Is account ko admin access nahi hai.')
+    throw new Error('This account does not have admin access.')
   }
   return { email: data.user.email }
 }
@@ -198,7 +198,7 @@ function demoSave(list) {
   try {
     localStorage.setItem(DEMO_KEY, JSON.stringify(list))
   } catch {
-    throw new Error('Demo storage full ho gaya — kuch items delete karein.')
+    throw new Error('Demo storage is full — delete a few items.')
   }
 }
 

@@ -47,7 +47,7 @@ export function AdminShell() {
       </header>
       {isDemo && (
         <div className="demo-banner">
-          Demo mode — Supabase abhi connect nahi hai. Data sirf is browser mein save ho raha hai.
+          Demo mode — Supabase is not connected. Data is saved only in this browser.
         </div>
       )}
       <main className="container admin-main">
@@ -79,7 +79,7 @@ function Login({ onDone }) {
     try {
       onDone(await signIn(email, password))
     } catch (err) {
-      setError(err.message || 'Login nahi ho paaya.')
+      setError(err.message || 'Login failed. Please try again.')
     } finally {
       setBusy(false)
     }
@@ -88,7 +88,7 @@ function Login({ onDone }) {
   return (
     <form className="login panel" onSubmit={submit}>
       <h1>Namaste 🙏</h1>
-      <p className="muted">Naye items daalne ke liye login karein.</p>
+      <p className="muted">Log in to manage your shop’s items.</p>
       <label className="field">
         <span>Email</span>
         <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required={!isDemo} />
@@ -104,7 +104,7 @@ function Login({ onDone }) {
       <button className="btn btn-primary btn-lg btn-block" disabled={busy}>
         {busy ? 'Logging in…' : 'Login'}
       </button>
-      {isDemo && <p className="muted small">Demo mode: koi bhi email/password chalega.</p>}
+      {isDemo && <p className="muted small">Demo mode: any email and password will work.</p>}
     </form>
   )
 }
@@ -116,7 +116,7 @@ export function Dashboard() {
   const [cat, setCat] = useState('all')
 
   useEffect(() => {
-    listProducts({ force: true }).then(setProducts).catch(() => toast('Products load nahi hue', 'error'))
+    listProducts({ force: true }).then(setProducts).catch(() => toast('Could not load items', 'error'))
   }, [])
 
   const stats = useMemo(() => {
@@ -135,21 +135,21 @@ export function Dashboard() {
     setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, in_stock: next } : x)))
     try {
       await setInStock(p.id, next)
-      toast(next ? 'In stock mark kiya' : 'Sold out mark kiya')
+      toast(next ? 'Marked as in stock' : 'Marked as sold out')
     } catch {
       setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, in_stock: !next } : x)))
-      toast('Update nahi hua, dobara try karein', 'error')
+      toast('Update failed, please try again', 'error')
     }
   }
 
   async function remove(p) {
-    if (!window.confirm(`"${p.title}" ko hamesha ke liye delete karein?`)) return
+    if (!window.confirm(`Delete "${p.title}" permanently?`)) return
     try {
       await deleteProduct(p)
       setProducts((list) => list.filter((x) => x.id !== p.id))
-      toast('Item delete ho gaya')
+      toast('Item deleted')
     } catch {
-      toast('Delete nahi hua, dobara try karein', 'error')
+      toast('Delete failed, please try again', 'error')
     }
   }
 
@@ -163,14 +163,14 @@ export function Dashboard() {
           </p>
         </div>
         <button className="btn btn-primary btn-lg" onClick={() => navigate('/admin/new')}>
-          <PlusIcon /> Naya item daalein
+          <PlusIcon /> Add new item
         </button>
       </div>
 
       <div className="dash-filters">
         <label className="search">
           <SearchIcon />
-          <input type="search" placeholder="Item dhoondein…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input type="search" placeholder="Search items…" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         <div className="chips">
           {[{ id: 'all', label: 'All' }, ...CATEGORIES].map((c) => (
@@ -184,8 +184,8 @@ export function Dashboard() {
       {!products && <p className="muted center">Loading…</p>}
       {products && visible.length === 0 && (
         <div className="empty panel">
-          <p className="empty-title">{products.length ? 'Koi item nahi mila' : 'Abhi koi item nahi hai'}</p>
-          <p className="muted">Upar "Naya item daalein" dabake pehla item daalein.</p>
+          <p className="empty-title">{products.length ? 'No items found' : 'No items yet'}</p>
+          <p className="muted">Tap “Add new item” above to add your first item.</p>
         </div>
       )}
 

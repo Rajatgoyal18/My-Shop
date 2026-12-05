@@ -37,7 +37,7 @@ export function Footer() {
           <p className="footer-name">{SHOP.name}</p>
           <p className="muted">{SHOP.tagline}</p>
           <p className="footer-note">
-            Pasand aaya? Call ya WhatsApp karke order karein — hum aapke liye item ready rakhenge.
+            Like something? Call or WhatsApp us to order — we’ll keep it ready for you.
           </p>
         </div>
         <ul className="footer-list">

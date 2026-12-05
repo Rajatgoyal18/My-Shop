@@ -1,4 +1,4 @@
-// Vercel cron roz isko call karta hai taaki free Supabase project "pause" na ho.
+// Called daily by a Vercel cron job so the free Supabase project never pauses for inactivity.
 export default async function handler(req, res) {
   const url = process.env.VITE_SUPABASE_URL
   const key = process.env.VITE_SUPABASE_ANON_KEY

@@ -23,7 +23,7 @@ export default function Editor() {
     if (!id) return
     getProduct(id).then((p) => {
       if (!p) {
-        toast('Item nahi mila', 'error')
+        toast('Item not found', 'error')
         return navigate('/admin')
       }
       setForm({
@@ -52,7 +52,7 @@ export default function Editor() {
   function addFiles(list) {
     const files = Array.from(list || []).filter((f) => f.type.startsWith('image/'))
     const room = MAX_PHOTOS - photos.length
-    if (files.length > room) toast(`Ek item mein max ${MAX_PHOTOS} photos`, 'error')
+    if (files.length > room) toast(`Maximum ${MAX_PHOTOS} photos per item`, 'error')
     const added = files.slice(0, room).map((file) => ({ key: uid(), file, preview: URL.createObjectURL(file) }))
     setPhotos((ps) => [...ps, ...added])
     setErrors((er) => ({ ...er, photos: undefined }))
@@ -74,11 +74,11 @@ export default function Editor() {
 
   function validate() {
     const e = {}
-    if (!form.title.trim()) e.title = 'Item ka naam likhein'
-    if (!(Number(form.price) > 0)) e.price = 'Sahi price daalein'
-    if (form.mrp && Number(form.mrp) < Number(form.price)) e.mrp = 'MRP price se kam nahi ho sakta'
-    if (!form.category) e.category = 'Category chunein'
-    if (!photos.length) e.photos = 'Kam se kam 1 photo daalein'
+    if (!form.title.trim()) e.title = 'Enter the item name'
+    if (!(Number(form.price) > 0)) e.price = 'Enter a valid price'
+    if (form.mrp && Number(form.mrp) < Number(form.price)) e.mrp = 'MRP cannot be lower than the price'
+    if (!form.category) e.category = 'Choose a category'
+    if (!photos.length) e.photos = 'Add at least one photo'
     setErrors(e)
     return Object.keys(e).length === 0
   }
@@ -86,7 +86,7 @@ export default function Editor() {
   async function submit(e) {
     e.preventDefault()
     if (!validate()) {
-      toast('Kuch details missing hain', 'error')
+      toast('Some details are missing', 'error')
       return
     }
     try {
@@ -105,25 +105,25 @@ export default function Editor() {
         id,
         fields,
         images: photos.map((ph) => (ph.file ? { file: ph.file } : { path: ph.path })),
-        onProgress: (done, total) => total && setSaving(done < total ? `Photos upload ho rahi hain (${done + 1}/${total})…` : 'Saving…'),
+        onProgress: (done, total) => total && setSaving(done < total ? `Uploading photos (${done + 1}/${total})…` : 'Saving…'),
       })
-      toast(id ? 'Changes save ho gaye ✓' : 'Naya item add ho gaya ✓')
+      toast(id ? 'Changes saved ✓' : 'Item added ✓')
       navigate('/admin')
     } catch (err) {
       console.error(err)
-      toast(err.message || 'Save nahi hua. Internet check karke dobara try karein.', 'error')
+      toast(err.message || 'Could not save. Check your internet and try again.', 'error')
       setSaving('')
     }
   }
 
   async function remove() {
-    if (!window.confirm(`"${form.title}" ko hamesha ke liye delete karein?`)) return
+    if (!window.confirm(`Delete "${form.title}" permanently?`)) return
     try {
       await deleteProduct({ id, images: photos.filter((p) => p.path).map((p) => p.path) })
-      toast('Item delete ho gaya')
+      toast('Item deleted')
       navigate('/admin')
     } catch {
-      toast('Delete nahi hua', 'error')
+      toast('Delete failed', 'error')
     }
   }
 
@@ -138,12 +138,12 @@ export default function Editor() {
         <Link to="/admin" className="back-link">
           <BackIcon width={18} height={18} /> Back
         </Link>
-        <h1>{id ? 'Edit item' : 'Naya item'}</h1>
+        <h1>{id ? 'Edit item' : 'New item'}</h1>
       </div>
 
       <section className="panel">
         <h2 className="panel-title">1. Photos</h2>
-        <p className="muted small">Pehli photo cover banegi. ⭐ dabake koi bhi photo cover bana sakte hain.</p>
+        <p className="muted small">The first photo is the cover. Tap ⭐ on any photo to make it the cover.</p>
         <div className="photo-grid">
           {photos.map((ph, i) => (
             <div key={ph.key} className={`photo ${i === 0 ? 'cover' : ''}`}>
@@ -151,11 +151,11 @@ export default function Editor() {
               {i === 0 ? (
                 <span className="photo-cover-tag">Cover</span>
               ) : (
-                <button type="button" className="photo-btn star" onClick={() => makeCover(ph.key)} aria-label="Cover banayein">
+                <button type="button" className="photo-btn star" onClick={() => makeCover(ph.key)} aria-label="Make cover photo">
                   <StarIcon width={16} height={16} />
                 </button>
               )}
-              <button type="button" className="photo-btn remove" onClick={() => removePhoto(ph.key)} aria-label="Photo hatayein">
+              <button type="button" className="photo-btn remove" onClick={() => removePhoto(ph.key)} aria-label="Remove photo">
                 <CloseIcon width={16} height={16} />
               </button>
             </div>
@@ -163,7 +163,7 @@ export default function Editor() {
           {photos.length < MAX_PHOTOS && (
             <button type="button" className={`photo-add ${errors.photos ? 'invalid' : ''}`} onClick={() => fileInput.current?.click()}>
               <CameraIcon width={28} height={28} />
-              <span>{photos.length ? 'Aur photo' : 'Photo daalein'}</span>
+              <span>{photos.length ? 'Add more' : 'Add photos'}</span>
               <span className="small muted">{photos.length}/{MAX_PHOTOS}</span>
             </button>
           )}
@@ -186,7 +186,7 @@ export default function Editor() {
         <h2 className="panel-title">2. Details</h2>
 
         <label className="field">
-          <span>Item ka naam *</span>
+          <span>Item name *</span>
           <input value={form.title} onChange={set('title')} placeholder="e.g. Cotton Printed Kurti" className={errors.title ? 'invalid' : ''} />
           {errors.title && <em className="field-error">{errors.title}</em>}
         </label>
@@ -212,7 +212,7 @@ export default function Editor() {
           <label className="field">
             <span>MRP (₹) <small className="muted">optional</small></span>
             <input type="number" inputMode="numeric" min="1" value={form.mrp} onChange={set('mrp')} placeholder="1299" className={errors.mrp ? 'invalid' : ''} />
-            {errors.mrp ? <em className="field-error">{errors.mrp}</em> : <em className="field-hint">MRP zyada ho to "% off" dikhega</em>}
+            {errors.mrp ? <em className="field-error">{errors.mrp}</em> : <em className="field-hint">If higher than price, a “% off” badge is shown</em>}
           </label>
         </div>
 
@@ -235,13 +235,13 @@ export default function Editor() {
 
         <label className="field">
           <span>Description <small className="muted">optional</small></span>
-          <textarea rows={4} value={form.description} onChange={set('description')} placeholder="Fabric, colour, kis occasion ke liye…" />
+          <textarea rows={4} value={form.description} onChange={set('description')} placeholder="Fabric, colour, occasion…" />
         </label>
 
         <label className="switch switch-lg">
           <input type="checkbox" checked={form.in_stock} onChange={set('in_stock')} />
           <span className="switch-ui" />
-          <span className="switch-text">{form.in_stock ? 'In stock — customers ko dikhega' : 'Sold out — "Sold out" tag dikhega'}</span>
+          <span className="switch-text">{form.in_stock ? 'In stock' : 'Sold out — shown with a “Sold out” tag'}</span>
         </label>
       </section>
 

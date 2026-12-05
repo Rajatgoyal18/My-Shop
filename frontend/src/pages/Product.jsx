@@ -56,7 +56,7 @@ export default function Product() {
       if (navigator.share) await navigator.share(data)
       else {
         await navigator.clipboard.writeText(url)
-        toast('Link copy ho gaya!')
+        toast('Link copied!')
       }
     } catch {
       /* user cancelled */
@@ -88,8 +88,8 @@ export default function Product() {
       <div className="page">
         <TopBar />
         <main className="container section empty">
-          <p className="empty-title">Ye item ab available nahi hai</p>
-          <p className="muted">Shayad ye bik gaya ya hata diya gaya hai.</p>
+          <p className="empty-title">This item is no longer available</p>
+          <p className="muted">It may have been sold or removed.</p>
           <Link to="/" className="btn btn-primary">See all products</Link>
         </main>
         <Footer />
@@ -118,7 +118,7 @@ export default function Product() {
                     key={i}
                     className="gallery-slide"
                     onClick={() => path && setZoom(i)}
-                    aria-label={`Photo ${i + 1} badi karke dekhein`}
+                    aria-label={`View photo ${i + 1} full screen`}
                   >
                     <ProductImage path={path} alt={`${p.title} photo ${i + 1}`} eager={i === 0} />
                   </button>
@@ -186,10 +186,10 @@ export default function Product() {
             )}
 
             <div className="order-box">
-              <p className="order-title">Order kaise karein?</p>
+              <p className="order-title">How to order</p>
               <p className="muted">
-                WhatsApp pe message ya call karein. Size aur colour batayein — hum item aapke liye ready
-                rakhenge.
+                Message us on WhatsApp or give us a call with your size and colour — we’ll keep the item
+                ready for you.
               </p>
               <div className="cta-row">
                 <a className="btn btn-wa btn-lg" href={whatsappLink(p)} target="_blank" rel="noreferrer">

@@ -21,7 +21,7 @@ export default function ProductImage({ path, thumb = false, alt = '', className 
       className={className}
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
-      // agar thumbnail na mile to full photo try karo
+      // if the thumbnail is missing, fall back to the full image
       onError={() => (thumb && !usedFull ? setUsedFull(true) : setFailed(true))}
     />
   )

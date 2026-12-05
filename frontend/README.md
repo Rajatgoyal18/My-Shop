@@ -1,6 +1,11 @@
-ZShop frontend
+# Goyal Garments — Frontend
 
-Setup:
-1. In `frontend`, run `npm install`.
-2. Create `.env` with `VITE_API_URL=http://localhost:4000` if backend runs locally.
-3. Run `npm run dev`.
+React + Vite web app for the Goyal Garments catalog.
+
+```bash
+npm install
+npm run dev     # http://localhost:5173 (demo mode without a .env file)
+npm run build   # production build in dist/
+```
+
+See the [main README](../README.md) for configuration and deployment.

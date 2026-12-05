@@ -1,5 +1,5 @@
-// Photos ko upload se pehle phone pe hi chhota (compress) kar dete hain:
-// 5 MB ki photo ~150 KB ban jaati hai → free storage zyada chalega aur site fast khulegi.
+// Photos are resized and compressed in the browser before upload:
+// a 5 MB phone photo becomes ~150 KB, so free storage lasts longer and pages load faster.
 
 const FULL_MAX = 1400
 const THUMB_MAX = 600
@@ -15,7 +15,7 @@ async function loadImage(file) {
   return new Promise((resolve, reject) => {
     const img = new Image()
     img.onload = () => resolve(img)
-    img.onerror = () => reject(new Error('Ye photo open nahi ho payi. Koi doosri photo try karein.'))
+    img.onerror = () => reject(new Error('This photo could not be opened. Please try another one.'))
     img.src = URL.createObjectURL(file)
   })
 }
@@ -36,7 +36,7 @@ function draw(src, max) {
 
 const toBlob = (canvas, type, q) => new Promise((r) => canvas.toBlob(r, type, q))
 
-// Safari webp encode nahi karta → JPEG fallback
+// Safari cannot encode WebP → fall back to JPEG
 async function encode(canvas, quality) {
   let blob = await toBlob(canvas, 'image/webp', quality)
   if (!blob || blob.type !== 'image/webp') blob = await toBlob(canvas, 'image/jpeg', quality)

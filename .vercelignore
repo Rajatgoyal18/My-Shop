@@ -1,0 +1,6 @@
+.deploy.env
+**/.env
+backend
+old-version
+**/node_modules
+**/dist

@@ -25,7 +25,7 @@ export default function Home() {
     document.title = `${SHOP.name} — ${SHOP.tagline}`
     listProducts({ force: true })
       .then(setProducts)
-      .catch(() => setError('Products load nahi ho paaye. Internet check karke dobara try karein.'))
+      .catch(() => setError('Could not load products. Please check your internet connection and try again.'))
   }, [])
 
   function update(key, value) {
@@ -65,8 +65,8 @@ export default function Home() {
             Style for the <em>whole family</em>
           </h1>
           <p className="hero-sub">
-            Hamara latest collection yahan dekhein. Kuch pasand aaye to call ya WhatsApp karein — order
-            ready rakhenge.
+            Browse our latest collection. See something you like? Call or WhatsApp us and we’ll keep it
+            ready for you.
           </p>
           <div className="hero-actions">
             <a className="btn btn-wa" href={whatsappLink()} target="_blank" rel="noreferrer">
@@ -129,9 +129,9 @@ export default function Home() {
         )}
         {visible && visible.length === 0 && (
           <div className="empty">
-            <p className="empty-title">Koi item nahi mila</p>
+            <p className="empty-title">No items found</p>
             <p className="muted">
-              {q ? 'Doosra naam try karein ya filter hataein.' : 'Naye items jaldi aa rahe hain!'}
+              {q ? 'Try a different search or clear the filters.' : 'New arrivals coming soon!'}
             </p>
             {(q || cat !== 'all') && (
               <button className="btn btn-ghost" onClick={() => setParams({}, { replace: true })}>
