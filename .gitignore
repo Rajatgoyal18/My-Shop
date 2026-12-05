@@ -8,3 +8,6 @@ dist/
 backend/.env
 backend/database.sqlite
 backend/uploads/
+
+# deploy tokens (local only)
+.deploy.env

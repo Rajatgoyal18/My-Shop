@@ -38,6 +38,12 @@ $$;
 grant execute on function public.is_admin() to anon, authenticated;
 
 -- 3) Security rules: sab dekh sakte hain, sirf admin badal sakta hai
+--    (explicit grants: "auto-grant API access" off ho tab bhi chalega; admins table expose nahi hota)
+grant usage on schema public to anon, authenticated;
+grant select on public.products to anon, authenticated;
+grant insert, update, delete on public.products to authenticated;
+revoke all on public.admins from anon, authenticated;
+
 alter table public.products enable row level security;
 alter table public.admins   enable row level security;
 
