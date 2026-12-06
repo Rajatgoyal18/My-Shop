@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { imageUrl } from '../lib/store'
 import { HangerIcon } from './Icons'
 
-export default function ProductImage({ path, thumb = false, alt = '', className = '', eager = false }) {
+export default function ProductImage({ path, thumb = false, alt = '', className = '', eager = false, onLoad }) {
   const [failed, setFailed] = useState(false)
   const [usedFull, setUsedFull] = useState(false)
   const src = path ? imageUrl(path, { thumb: thumb && !usedFull }) : null
@@ -21,6 +21,7 @@ export default function ProductImage({ path, thumb = false, alt = '', className 
       className={className}
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
+      onLoad={onLoad}
       // if the thumbnail is missing, fall back to the full image
       onError={() => (thumb && !usedFull ? setUsedFull(true) : setFailed(true))}
     />

@@ -264,8 +264,9 @@ p { margin: 0; }
 .gallery-main { position: relative; border-radius: 20px; overflow: hidden; background: var(--surface-2); }
 .gallery-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .gallery-track::-webkit-scrollbar { display: none; }
-.gallery-slide { flex: 0 0 100%; aspect-ratio: 4 / 5; scroll-snap-align: start; cursor: zoom-in; }
-.gallery-slide img { width: 100%; height: 100%; object-fit: cover; }
+.gallery-slide { flex: 0 0 100%; aspect-ratio: 4 / 5; max-height: 80vh; scroll-snap-align: start; cursor: zoom-in; transition: aspect-ratio 0.2s; }
+/* contain = never crop; photos with a different shape than the cover get soft side bands */
+.gallery-slide img { width: 100%; height: 100%; object-fit: contain; }
 .gallery-nav {
   position: absolute; top: 50%; transform: translateY(-50%); z-index: 2;
   display: grid; place-items: center; width: 40px; height: 40px; border-radius: 99px;

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { CATEGORIES, SIZE_PRESETS } from '../config'
 import { getProduct, saveProduct, deleteProduct, imageUrl } from '../lib/store'
-import { uid } from '../lib/format'
+import { uid, sortSizes } from '../lib/format'
 import { toast } from '../components/Toast'
 import { BackIcon, CameraIcon, CloseIcon, StarIcon, TrashIcon, CheckIcon } from '../components/Icons'
 
@@ -98,7 +98,7 @@ export default function Editor() {
         category: form.category,
         brand: form.brand.trim() || null,
         description: form.description.trim() || null,
-        sizes: form.sizes,
+        sizes: sortSizes(form.sizes),
         in_stock: form.in_stock,
       }
       await saveProduct({

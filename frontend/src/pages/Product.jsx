@@ -16,12 +16,20 @@ export default function Product() {
   const [related, setRelated] = useState([])
   const [index, setIndex] = useState(0)
   const [zoom, setZoom] = useState(null)
+  // Gallery box follows the cover photo's shape (clamped so very tall/wide photos stay usable)
+  const [ratio, setRatio] = useState(4 / 5)
   const track = useRef(null)
+
+  function onCoverLoad(e) {
+    const { naturalWidth: w, naturalHeight: h } = e.currentTarget
+    if (w && h) setRatio(Math.min(1.5, Math.max(0.6, w / h)))
+  }
 
   useEffect(() => {
     let alive = true
     setProduct(undefined)
     setIndex(0)
+    setRatio(4 / 5)
     window.scrollTo(0, 0)
     getProduct(id)
       .then((p) => {
@@ -117,10 +125,16 @@ export default function Product() {
                   <button
                     key={i}
                     className="gallery-slide"
+                    style={{ aspectRatio: ratio }}
                     onClick={() => path && setZoom(i)}
                     aria-label={`View photo ${i + 1} full screen`}
                   >
-                    <ProductImage path={path} alt={`${p.title} photo ${i + 1}`} eager={i === 0} />
+                    <ProductImage
+                      path={path}
+                      alt={`${p.title} photo ${i + 1}`}
+                      eager={i === 0}
+                      onLoad={i === 0 ? onCoverLoad : undefined}
+                    />
                   </button>
                 ))}
               </div>

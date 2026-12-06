@@ -1,4 +1,13 @@
-import { SHOP, NEW_BADGE_DAYS, CATEGORIES } from '../config'
+import { SHOP, NEW_BADGE_DAYS, CATEGORIES, SIZE_PRESETS } from '../config'
+
+// Sizes always display smallest → largest, regardless of the order they were ticked.
+// Unknown/custom sizes go last, keeping their original order.
+const SIZE_ORDER = [...SIZE_PRESETS.kids, ...SIZE_PRESETS.adult]
+const sizeRank = (s) => {
+  const i = SIZE_ORDER.indexOf(s)
+  return i === -1 ? SIZE_ORDER.length : i
+}
+export const sortSizes = (sizes = []) => [...sizes].sort((a, b) => sizeRank(a) - sizeRank(b))
 
 const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
 

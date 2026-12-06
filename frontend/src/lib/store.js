@@ -1,6 +1,6 @@
 import { supabase, isDemo } from './supabase'
 import { processImage, blobToDataUrl } from './images'
-import { uid } from './format'
+import { uid, sortSizes } from './format'
 
 const BUCKET = 'product-images'
 let cache = null
@@ -43,7 +43,7 @@ function normalize(row) {
     ...row,
     price: Number(row.price) || 0,
     mrp: row.mrp ? Number(row.mrp) : null,
-    sizes: row.sizes || [],
+    sizes: sortSizes(row.sizes || []),
     images: row.images || [],
     in_stock: row.in_stock !== false,
   }
