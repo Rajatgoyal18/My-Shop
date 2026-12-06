@@ -7,7 +7,7 @@ export default function ProductCard({ product: p }) {
   return (
     <Link to={`/p/${p.id}`} className={`card ${p.in_stock ? '' : 'is-out'}`}>
       <div className="card-media">
-        <ProductImage path={p.images[0]} thumb alt={p.title} />
+        <ProductImage path={p.images[0]} thumb alt={p.title} backdrop />
         <div className="card-badges">
           {isNew(p) && <span className="badge badge-new">New</span>}
           {off > 0 && <span className="badge badge-off">{off}% off</span>}
