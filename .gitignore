@@ -11,3 +11,5 @@ backend/uploads/
 
 # deploy tokens (local only)
 .deploy.env
+.env.*
+!.env.example
