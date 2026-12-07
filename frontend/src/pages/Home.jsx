@@ -1,30 +1,24 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useSearchParams } from 'react-router-dom'
-import { SHOP, CATEGORIES } from '../config'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { SHOP } from '../config'
 import { listProducts, peekProducts } from '../lib/store'
-import { displayPrice, categoryLabel, categoryLabels } from '../lib/format'
-import ProductCard, { CardSkeleton } from '../components/ProductCard'
+import { categoryLabel } from '../lib/format'
+import { categoryPath, sortProducts } from '../lib/catalog'
+import { CardSkeleton } from '../components/ProductCard'
 import { TopBar, Footer, WhatsAppFab } from '../components/Layout'
 import { AnnouncementBar, SalePanel, maxDiscount } from '../components/Sale'
-import { Hero, CategoryCircles } from '../components/HomeSections'
-import { SearchIcon, CloseIcon } from '../components/Icons'
+import { CategoryCircles, ProductRow } from '../components/HomeSections'
+import { Reveal } from '../components/Motion'
 
-const SORTS = {
-  new: { label: 'Newest first', fn: (a, b) => new Date(b.created_at) - new Date(a.created_at) },
-  // Items without a price always go last
-  low: { label: 'Price: low to high', fn: (a, b) => (displayPrice(a) ?? Infinity) - (displayPrice(b) ?? Infinity) },
-  high: { label: 'Price: high to low', fn: (a, b) => (displayPrice(b) ?? -Infinity) - (displayPrice(a) ?? -Infinity) },
-}
+// Home page rows, in this order. Each row shows the newest in-stock items first.
+const ROWS = ['clearance', 'men', 'women', 'kids']
+const ROW_LIMIT = 10
 
 export default function Home() {
   const [products, setProducts] = useState(peekProducts())
   const [error, setError] = useState('')
-  const [params, setParams] = useSearchParams()
-  const shopRef = useRef(null)
-  const { hash } = useLocation()
-  const cat = params.get('c') || 'all'
-  const q = params.get('q') || ''
-  const sort = SORTS[params.get('s')] ? params.get('s') : 'new'
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
 
   useEffect(() => {
     document.title = `${SHOP.name} — ${SHOP.tagline}`
@@ -32,32 +26,6 @@ export default function Home() {
       .then(setProducts)
       .catch(() => setError('Could not load products. Please check your internet connection and try again.'))
   }, [])
-
-  // Footer links use #shop to jump straight to the product grid
-  useEffect(() => {
-    if (hash === '#shop' && products) shopRef.current?.scrollIntoView({ block: 'start' })
-  }, [hash, !!products])
-
-  function update(key, value) {
-    const next = new URLSearchParams(params)
-    if (!value || value === 'all' || (key === 's' && value === 'new')) next.delete(key)
-    else next.set(key, value)
-    setParams(next, { replace: true })
-  }
-
-  // Used by category tiles and the sale CTA: filter, then bring the product grid into view
-  function showCategory(id) {
-    const next = new URLSearchParams()
-    if (id !== 'all') next.set('c', id)
-    setParams(next, { replace: true })
-    requestAnimationFrame(() => shopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
-  }
-
-  const counts = useMemo(() => {
-    const c = { all: products?.length || 0 }
-    for (const p of products || []) for (const id of p.categories) c[id] = (c[id] || 0) + 1
-    return c
-  }, [products])
 
   const sale = useMemo(() => {
     const items = (products || []).filter((p) => p.categories.includes('clearance'))
@@ -67,103 +35,64 @@ export default function Home() {
     return { items, active, maxOff: maxDiscount(items.filter((p) => p.in_stock)) }
   }, [products])
 
-  const visible = useMemo(() => {
-    if (!products) return null
-    const words = q.toLowerCase().split(/\s+/).filter(Boolean)
-    return products
-      .filter((p) => cat === 'all' || p.categories.includes(cat))
-      .filter((p) => {
-        if (!words.length) return true
-        const hay = `${p.title} ${p.brand || ''} ${p.description || ''} ${categoryLabels(p.categories)}`.toLowerCase()
-        return words.every((w) => hay.includes(w))
-      })
-      .sort((a, b) => (a.in_stock === b.in_stock ? SORTS[sort].fn(a, b) : a.in_stock ? -1 : 1))
-  }, [products, cat, q, sort])
+  const counts = useMemo(() => {
+    const c = {}
+    for (const p of products || []) for (const id of p.categories) c[id] = (c[id] || 0) + 1
+    return c
+  }, [products])
 
-  // Hide empty categories, but never the one currently selected
-  const chips = [{ id: 'all', label: 'All' }, ...CATEGORIES].filter((c) => c.id === 'all' || c.id === cat || counts[c.id] > 0)
-  const gridTitle = q ? `Results for “${q}”` : cat === 'all' ? 'All products' : categoryLabel(cat)
+  const rows = useMemo(
+    () =>
+      ROWS.map((id) => {
+        const all = sortProducts((products || []).filter((p) => p.categories.includes(id)))
+        return { id, title: categoryLabel(id), total: all.length, items: all.slice(0, ROW_LIMIT) }
+      }).filter((r) => r.total > 0),
+    [products]
+  )
+
+  // Links from before the site had separate pages (/?c=men, /?q=saree) still work
+  if (params.get('c')) return <Navigate to={categoryPath(params.get('c'))} replace />
+  if (params.get('q')) return <Navigate to={`/search?q=${encodeURIComponent(params.get('q'))}`} replace />
+
+  const open = (id) => navigate(id === 'all' ? '/shop' : categoryPath(id))
 
   return (
     <div className="page">
-      <AnnouncementBar saleActive={sale.active} maxOff={sale.maxOff} onSale={() => showCategory('clearance')} />
+      <AnnouncementBar saleActive={sale.active} maxOff={sale.maxOff} onSale={() => open('clearance')} />
       <TopBar />
-      <Hero products={products} sale={sale} onShop={() => showCategory('all')} onSale={() => showCategory('clearance')} />
-      {products && <CategoryCircles products={products} counts={counts} onPick={showCategory} />}
-      {sale.active && <SalePanel products={sale.items} maxOff={sale.maxOff} onShop={() => showCategory('clearance')} />}
+      {/* The sale leads the page while it runs, like a big online sale banner */}
+      {sale.active && <SalePanel products={sale.items} maxOff={sale.maxOff} onShop={() => open('clearance')} />}
+      {products && (
+        <Reveal>
+          <CategoryCircles products={products} counts={counts} onPick={open} />
+        </Reveal>
+      )}
 
-      <div className="filters" ref={shopRef} id="shop">
-        <div className="container">
-          <label className="search">
-            <SearchIcon />
-            <input
-              type="search"
-              placeholder="Search saree, shirt, brand…"
-              value={q}
-              onChange={(e) => update('q', e.target.value)}
-              aria-label="Search products"
-            />
-            {q && (
-              <button className="search-clear" onClick={() => update('q', '')} aria-label="Clear search">
-                <CloseIcon width={16} height={16} />
-              </button>
-            )}
-          </label>
-          <div className="filter-row">
-            <div className="chips" role="tablist">
-              {chips.map((c) => (
-                <button
-                  key={c.id}
-                  role="tab"
-                  aria-selected={cat === c.id}
-                  className={`chip ${c.id === 'clearance' ? 'chip-clearance' : ''} ${cat === c.id ? 'active' : ''}`}
-                  onClick={() => update('c', c.id)}
-                >
-                  {c.label}
-                  <span className="chip-count">{counts[c.id] || 0}</span>
-                </button>
-              ))}
-            </div>
-            <select className="sort" value={sort} onChange={(e) => update('s', e.target.value)} aria-label="Sort">
-              {Object.entries(SORTS).map(([k, v]) => (
-                <option key={k} value={k}>{v.label}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <main className="container section">
-        {visible && visible.length > 0 && (
-          <div className="grid-head">
-            <h2>{gridTitle}</h2>
-            <span className="muted">
-              {visible.length} {visible.length === 1 ? 'item' : 'items'}
-            </span>
-          </div>
-        )}
+      <main className="container section shop">
         {error && <div className="alert">{error}</div>}
-        {!visible && !error && (
+        {!products && !error && (
           <div className="grid">
             {Array.from({ length: 8 }, (_, i) => <CardSkeleton key={i} />)}
           </div>
         )}
-        {visible && visible.length === 0 && (
+        {products && rows.length === 0 && (
           <div className="empty">
-            <p className="empty-title">No items found</p>
-            <p className="muted">{q ? 'Try a different search or clear the filters.' : 'New arrivals coming soon!'}</p>
-            {(q || cat !== 'all') && (
-              <button className="btn btn-ghost" onClick={() => setParams({}, { replace: true })}>
-                Clear filters
-              </button>
-            )}
+            <p className="empty-title">New arrivals coming soon!</p>
+            <p className="muted">Call or WhatsApp us to ask about the latest stock.</p>
           </div>
         )}
-        {visible && visible.length > 0 && (
-          <div className="grid">
-            {visible.map((p, i) => (
-              <ProductCard key={p.id} product={p} index={i} />
+        {rows.length > 0 && (
+          <div className="prows">
+            {rows.map((r) => (
+              <Reveal key={r.id}>
+                <ProductRow {...r} onViewAll={() => open(r.id)} />
+              </Reveal>
             ))}
+            <div className="all-cta">
+              <Link to="/shop" className="btn btn-ghost btn-lg">
+                Browse all products
+              </Link>
+            </div>
           </div>
         )}
       </main>

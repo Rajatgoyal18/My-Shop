@@ -28,7 +28,9 @@ The owner adds new stock, with photos, straight from their phone.
 - **One-tap ordering:** *Order on WhatsApp* opens a chat with the item name, price and link already filled in. There is also *Call to order*.
 - **Shareable links:** every product has its own link that previews well in WhatsApp.
 - **Clearance Sale showcase:** when Clearance Zone has items in stock, the home page shows a sale announcement bar, an "Up to X% off" sticker and an auto-sliding carousel of offers.
-- **Light and dark mode:** follows the phone's setting by default; visitors can switch with the sun/moon button and the choice is remembered.
+- **Separate pages:** Home, Men (`/men`), Women (`/women`), Kids (`/kids`), Sale (`/sale`), All products (`/shop`) and search results (`/search?q=…`), with grid or list view.
+- **Filters:** price, discount, size, brand, availability (and category on search). A left column on desktop, a Filters button on phones. Filters stay in the link, so a filtered page can be shared.
+- **Related items:** a product page suggests similar items (same type, brand and price range) from the same department.
 
 ### For the shop owner (`/admin`)
 - **Phone-friendly panel:** large buttons and simple forms.

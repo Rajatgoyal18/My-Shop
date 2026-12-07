@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ProductImage from './ProductImage'
 import { discountPercent, displayPrice, formatPrice, strikePrice, PRICE_ON_REQUEST } from '../lib/format'
@@ -37,14 +37,27 @@ export function AnnouncementBar({ saleActive, maxOff, onSale }) {
   )
 }
 
-/** Round "Up to 60% off" sticker, used on the hero and the sale panel. */
+/** Round "Up to 60% off" sticker with slowly turning "Clearance sale" text around the edge. */
 export function OffBadge({ maxOff, className = '', onClick }) {
   const Tag = onClick ? 'button' : 'span'
+  const ringId = `ring-${useId().replace(/:/g, '')}`
   return (
     <Tag className={`off-badge ${className}`} onClick={onClick} aria-label={onClick ? `Clearance sale, up to ${maxOff}% off` : undefined}>
-      <span>Up to</span>
-      <strong>{maxOff}%</strong>
-      <span>off</span>
+      <svg className="off-ring" viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <path id={ringId} d="M60,60 m-49,0 a49,49 0 1,1 98,0 a49,49 0 1,1 -98,0" />
+        </defs>
+        <text>
+          <textPath href={`#${ringId}`} textLength="306" lengthAdjust="spacing">
+            CLEARANCE SALE ✦ CLEARANCE SALE ✦
+          </textPath>
+        </text>
+      </svg>
+      <span className="off-core">
+        <span>Up to</span>
+        <strong>{maxOff}%</strong>
+        <span>off</span>
+      </span>
     </Tag>
   )
 }

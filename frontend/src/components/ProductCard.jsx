@@ -1,8 +1,11 @@
 import { Link } from 'react-router-dom'
 import ProductImage from './ProductImage'
 import { formatPrice, discountPercent, isNew, displayPrice, strikePrice, PRICE_ON_REQUEST } from '../lib/format'
+import { ArrowRightIcon } from './Icons'
 
 const MAX_SIZES_SHOWN = 4
+// On mouse/trackpad devices, hovering a card shows its second photo. Skipped on phones to save data.
+const canHover = typeof window !== 'undefined' && window.matchMedia?.('(hover: hover)').matches
 
 export default function ProductCard({ product: p, index = 0 }) {
   const off = discountPercent(p)
@@ -19,6 +22,7 @@ export default function ProductCard({ product: p, index = 0 }) {
     >
       <div className="card-media">
         <ProductImage path={p.images[0]} thumb alt={p.title} backdrop eager={index < 4} />
+        {canHover && p.images[1] && <ProductImage path={p.images[1]} thumb alt="" className="card-alt" />}
         {/* one badge at a time: Sale beats New */}
         {onSale ? (
           <span className="badge badge-clearance">Sale</span>
@@ -45,6 +49,46 @@ export default function ProductCard({ product: p, index = 0 }) {
             {extraSizes > 0 && <span> +{extraSizes}</span>}
           </p>
         )}
+      </div>
+    </Link>
+  )
+}
+
+/** Wide row for the list view: photo on the left, full details on the right. */
+export function ProductListItem({ product: p, index = 0 }) {
+  const off = discountPercent(p)
+  const price = displayPrice(p)
+  const onSale = p.categories.includes('clearance')
+  return (
+    <Link to={`/p/${p.id}`} className={`litem ${p.in_stock ? '' : 'is-out'}`} style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}>
+      <div className="litem-media card-media">
+        <ProductImage path={p.images[0]} thumb alt={p.title} backdrop eager={index < 3} />
+        {onSale ? <span className="badge badge-clearance">Sale</span> : isNew(p) && <span className="badge badge-new">New</span>}
+        {!p.in_stock && <span className="soldout">Sold out</span>}
+      </div>
+      <div className="litem-body">
+        {p.brand && <p className="card-brand">{p.brand}</p>}
+        <h3 className="litem-title">{p.title}</h3>
+        <p className="card-price litem-price">
+          {price == null ? <span className="price-request">{PRICE_ON_REQUEST}</span> : <strong>{formatPrice(price)}</strong>}
+          {off > 0 && (
+            <>
+              <s>{formatPrice(strikePrice(p))}</s>
+              <span className="card-off">{off}% off</span>
+            </>
+          )}
+        </p>
+        {p.description && <p className="litem-desc">{p.description}</p>}
+        {p.sizes.length > 0 && (
+          <div className="litem-sizes" aria-label="Sizes">
+            {p.sizes.map((s) => (
+              <span key={s}>{s}</span>
+            ))}
+          </div>
+        )}
+        <span className="litem-cta">
+          {p.in_stock ? 'View details' : 'Sold out — view item'} <ArrowRightIcon width={14} height={14} />
+        </span>
       </div>
     </Link>
   )
