@@ -10,7 +10,7 @@ import ProductImage from '../components/ProductImage'
 import ProductCard from '../components/ProductCard'
 import { TopBar, Footer } from '../components/Layout'
 import { toast } from '../components/Toast'
-import { BackIcon, NextIcon, ShareIcon, PhoneIcon, WhatsAppIcon, CloseIcon } from '../components/Icons'
+import { BackIcon, NextIcon, ShareIcon, PhoneIcon, WhatsAppIcon, CloseIcon, FlameIcon } from '../components/Icons'
 
 export default function Product() {
   const { id } = useParams()
@@ -177,6 +177,14 @@ export default function Product() {
               {isNew(p) && <span className="tag tag-new">New arrival</span>}
               {p.in_stock ? <span className="tag tag-ok">In stock</span> : <span className="tag tag-out">Sold out</span>}
             </div>
+            {p.categories.includes('clearance') && (
+              <Link to="/?c=clearance" className="pdp-sale">
+                <FlameIcon width={16} height={16} />
+                <span>
+                  <strong>Clearance sale</strong> · limited stock, lowest price
+                </span>
+              </Link>
+            )}
             {p.brand && <p className="pdp-brand">{p.brand}</p>}
             <h1 className="pdp-title">{p.title}</h1>
 
@@ -193,6 +201,7 @@ export default function Product() {
                 </>
               )}
             </div>
+            {off > 0 && <p className="pdp-saving">You save {formatPrice(strikePrice(p) - p.price)}</p>}
 
             {p.sizes.length > 0 && (
               <div className="pdp-block">
