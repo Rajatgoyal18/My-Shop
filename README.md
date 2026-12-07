@@ -147,6 +147,12 @@ There are two fully separate environments. Each has its own branch, website, dat
 2. Check them on the test site.
 3. Merge `test` into `main` and push. The live site redeploys.
 
+**Running locally against either database**
+- `npm run dev` uses `frontend/.env` (production database)
+- `npm run dev:test` uses `frontend/.env.test` (test database, shows the TEST banner)
+
+Both files are git-ignored. The test site's daily keep-alive cron runs against the test database, so neither Supabase project pauses.
+
 Each Vercel project uses an *Ignored Build Step* so that it only builds its own branch. Database schema changes must be applied to both Supabase projects. Run them on **test first**.
 
 ---
