@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { SHOP, CATEGORIES } from '../config'
 import { listProducts, peekProducts } from '../lib/store'
-import { telLink, whatsappLink, displayPrice, categoryLabel, categoryLabels } from '../lib/format'
+import { displayPrice, categoryLabel, categoryLabels } from '../lib/format'
 import ProductCard, { CardSkeleton } from '../components/ProductCard'
 import { TopBar, Footer, WhatsAppFab } from '../components/Layout'
-import { SaleHero, SaleTicker, maxDiscount } from '../components/Sale'
-import { CategoryTiles, TrustStrip } from '../components/HomeSections'
-import { SearchIcon, CloseIcon, PhoneIcon, WhatsAppIcon } from '../components/Icons'
+import { AnnouncementBar, SalePanel, maxDiscount } from '../components/Sale'
+import { Hero, CategoryCircles } from '../components/HomeSections'
+import { SearchIcon, CloseIcon } from '../components/Icons'
 
 const SORTS = {
   new: { label: 'Newest first', fn: (a, b) => new Date(b.created_at) - new Date(a.created_at) },
@@ -21,6 +21,7 @@ export default function Home() {
   const [error, setError] = useState('')
   const [params, setParams] = useSearchParams()
   const shopRef = useRef(null)
+  const { hash } = useLocation()
   const cat = params.get('c') || 'all'
   const q = params.get('q') || ''
   const sort = SORTS[params.get('s')] ? params.get('s') : 'new'
@@ -31,6 +32,11 @@ export default function Home() {
       .then(setProducts)
       .catch(() => setError('Could not load products. Please check your internet connection and try again.'))
   }, [])
+
+  // Footer links use #shop to jump straight to the product grid
+  useEffect(() => {
+    if (hash === '#shop' && products) shopRef.current?.scrollIntoView({ block: 'start' })
+  }, [hash, !!products])
 
   function update(key, value) {
     const next = new URLSearchParams(params)
@@ -57,9 +63,9 @@ export default function Home() {
     const items = (products || []).filter((p) => p.categories.includes('clearance'))
     // In-stock first, biggest discounts first
     items.sort((a, b) => (a.in_stock === b.in_stock ? maxDiscount([b]) - maxDiscount([a]) : a.in_stock ? -1 : 1))
-    return { items, maxOff: maxDiscount(items.filter((p) => p.in_stock)) }
+    const active = items.some((p) => p.in_stock)
+    return { items, active, maxOff: maxDiscount(items.filter((p) => p.in_stock)) }
   }, [products])
-  const saleActive = sale.items.some((p) => p.in_stock)
 
   const visible = useMemo(() => {
     if (!products) return null
@@ -80,35 +86,11 @@ export default function Home() {
 
   return (
     <div className="page">
-      {saleActive && <SaleTicker maxOff={sale.maxOff} onClick={() => showCategory('clearance')} />}
+      <AnnouncementBar saleActive={sale.active} maxOff={sale.maxOff} onSale={() => showCategory('clearance')} />
       <TopBar />
-
-      {saleActive ? (
-        <SaleHero products={sale.items} maxOff={sale.maxOff} onShop={() => showCategory('clearance')} />
-      ) : (
-        <section className="hero">
-          <div className="container hero-inner">
-            <p className="eyebrow">New arrivals every week</p>
-            <h1>
-              Style for the <em>whole family</em>
-            </h1>
-            <p className="hero-sub">
-              Browse our latest collection. See something you like? Call or WhatsApp us and we’ll keep it ready for you.
-            </p>
-            <div className="hero-actions">
-              <a className="btn btn-wa" href={whatsappLink()} target="_blank" rel="noreferrer">
-                <WhatsAppIcon /> WhatsApp us
-              </a>
-              <a className="btn btn-ghost" href={telLink()}>
-                <PhoneIcon /> {SHOP.phone}
-              </a>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {products && <CategoryTiles products={products} counts={counts} onPick={showCategory} />}
-      <TrustStrip />
+      <Hero products={products} sale={sale} onShop={() => showCategory('all')} onSale={() => showCategory('clearance')} />
+      {products && <CategoryCircles products={products} counts={counts} onPick={showCategory} />}
+      {sale.active && <SalePanel products={sale.items} maxOff={sale.maxOff} onShop={() => showCategory('clearance')} />}
 
       <div className="filters" ref={shopRef} id="shop">
         <div className="container">

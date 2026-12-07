@@ -7,6 +7,8 @@ import { categoryLabels, priceText } from '../lib/format'
 import ProductImage from '../components/ProductImage'
 import { toast } from '../components/Toast'
 import { PlusIcon, EditIcon, TrashIcon, LogoutIcon, SearchIcon } from '../components/Icons'
+import { Brand } from '../components/Layout'
+import ThemeToggle from '../components/ThemeToggle'
 
 const SessionCtx = createContext(null)
 export const useAdmin = () => useContext(SessionCtx)
@@ -28,14 +30,9 @@ export function AdminShell() {
     <div className="admin">
       <header className="admin-top">
         <div className="container admin-top-inner">
-          <Link to="/admin" className="brand brand-sm">
-            <span className="brand-mark">{SHOP.name.charAt(0)}</span>
-            <span className="brand-text">
-              <span className="brand-name">{SHOP.name}</span>
-              <span className="brand-tag">Owner panel</span>
-            </span>
-          </Link>
+          <Brand to="/admin" tag="Owner panel" small />
           <div className="topbar-actions">
+            <ThemeToggle />
             <Link to="/" className="pill-btn pill-text" target="_blank">View shop</Link>
             {session && (
               <button className="pill-btn" onClick={logout} aria-label="Logout">

@@ -27,7 +27,8 @@ The owner adds new stock, with photos, straight from their phone.
 - **Product pages:** a swipeable photo gallery with a full-screen view, plus available sizes and details.
 - **One-tap ordering:** *Order on WhatsApp* opens a chat with the item name, price and link already filled in. There is also *Call to order*.
 - **Shareable links:** every product has its own link that previews well in WhatsApp.
-- **Automatic dark mode:** follows the phone's system setting.
+- **Clearance Sale showcase:** when Clearance Zone has items in stock, the home page shows a sale announcement bar, an "Up to X% off" sticker and an auto-sliding carousel of offers.
+- **Light and dark mode:** follows the phone's setting by default; visitors can switch with the sun/moon button and the choice is remembered.
 
 ### For the shop owner (`/admin`)
 - **Phone-friendly panel:** large buttons and simple forms.

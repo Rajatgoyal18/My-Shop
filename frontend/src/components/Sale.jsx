@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ProductImage from './ProductImage'
 import { discountPercent, displayPrice, formatPrice, strikePrice, PRICE_ON_REQUEST } from '../lib/format'
-import { ArrowRightIcon, BackIcon, FlameIcon, NextIcon } from './Icons'
+import { ArrowRightIcon, BackIcon, NextIcon, SparkleIcon } from './Icons'
 
 const AUTOPLAY_MS = 3200
 const RESUME_AFTER_MS = 6000
@@ -12,66 +12,70 @@ const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion:
 /** Highest discount among sale items, used for "Up to X% off". 0 when no item has an MRP. */
 export const maxDiscount = (items) => items.reduce((m, p) => Math.max(m, discountPercent(p)), 0)
 
-/** Thin scrolling strip above the header, like a sale announcement bar. */
-export function SaleTicker({ maxOff, onClick }) {
-  const phrases = ['Clearance Sale', maxOff ? `Up to ${maxOff}% off` : 'Prices slashed', 'Limited stock', 'Order on WhatsApp']
-  // Repeat enough times that one half of the track is wider than any screen
-  const half = Array.from({ length: 3 }, () => phrases).flat()
+/** Slim bar above the header. Announces the sale when one is running. */
+export function AnnouncementBar({ saleActive, maxOff, onSale }) {
   return (
-    <a
-      href="/?c=clearance"
-      className="ticker"
-      aria-label={`Clearance sale${maxOff ? `, up to ${maxOff}% off` : ''}. Shop now`}
-      onClick={(e) => {
-        e.preventDefault()
-        onClick()
-      }}
-    >
-      <div className="ticker-track" aria-hidden="true">
-        {[...half, ...half].map((t, i) => (
-          <span key={i} className="ticker-item">
-            {t}
-            <span className="ticker-star">✦</span>
-          </span>
-        ))}
+    <div className="announce">
+      <div className="container announce-inner">
+        {saleActive ? (
+          <>
+            <span>
+              <strong>Clearance Sale</strong>
+              <span className="announce-dot" aria-hidden="true" />
+              {maxOff ? `Up to ${maxOff}% off` : 'Prices slashed'}
+              <span className="hide-sm"> on last pieces</span>
+            </span>
+            <button className="announce-link" onClick={onSale}>
+              Shop now <ArrowRightIcon width={13} height={13} />
+            </button>
+          </>
+        ) : (
+          <span>New arrivals every week · Order on WhatsApp or call</span>
+        )}
       </div>
-    </a>
+    </div>
   )
 }
 
-/** Big sale banner with an auto-sliding carousel of sale products. */
-export function SaleHero({ products, maxOff, onShop }) {
+/** Round "Up to 60% off" sticker, used on the hero and the sale panel. */
+export function OffBadge({ maxOff, className = '', onClick }) {
+  const Tag = onClick ? 'button' : 'span'
   return (
-    <section className="sale" aria-labelledby="sale-title">
-      <div className="container">
-        <div className="sale-card">
-          <div className="sale-pattern" aria-hidden="true" />
-          <div className="sale-copy">
-            <span className="sale-live">
-              <span className="sale-live-dot" /> Live now
+    <Tag className={`off-badge ${className}`} onClick={onClick} aria-label={onClick ? `Clearance sale, up to ${maxOff}% off` : undefined}>
+      <span>Up to</span>
+      <strong>{maxOff}%</strong>
+      <span>off</span>
+    </Tag>
+  )
+}
+
+/** Split panel: dark offer card on the left, auto-sliding sale products on the right. */
+export function SalePanel({ products, maxOff, onShop }) {
+  const inStock = products.filter((p) => p.in_stock).length
+  return (
+    <section className="container sale" aria-labelledby="sale-title">
+      <div className="sale-panel">
+        <div className="sale-copy">
+          <p className="sale-eyebrow">
+            <SparkleIcon width={14} height={14} /> Limited time offer
+          </p>
+          <h2 id="sale-title" className="sale-title">
+            Clearance Sale <em>is live</em>
+          </h2>
+          <p className="sale-sub">
+            {maxOff ? `Up to ${maxOff}% off on last pieces.` : 'Our lowest prices on last pieces.'} Once they’re gone, they’re gone.
+          </p>
+          <div className="sale-actions">
+            <button className="btn sale-cta" onClick={onShop}>
+              Explore deals <ArrowRightIcon width={17} height={17} />
+            </button>
+            <span className="sale-count">
+              {inStock} {inStock === 1 ? 'style' : 'styles'} left
             </span>
-            <h2 id="sale-title" className="sale-title">
-              Clearance <em>Sale</em>
-            </h2>
-            <p className="sale-off">
-              {maxOff ? (
-                <>
-                  Up to <strong>{maxOff}%</strong> off
-                </>
-              ) : (
-                'Prices slashed'
-              )}
-            </p>
-            <p className="sale-sub">Last pieces at our lowest prices. Once they’re gone, they’re gone.</p>
-            <div className="sale-actions">
-              <button className="btn sale-cta" onClick={onShop}>
-                Shop the sale <ArrowRightIcon width={18} height={18} />
-              </button>
-              <span className="sale-count">
-                <FlameIcon width={16} height={16} /> {products.length} {products.length === 1 ? 'style' : 'styles'}
-              </span>
-            </div>
           </div>
+          {maxOff > 0 && <OffBadge maxOff={maxOff} className="sale-badge" />}
+        </div>
+        <div className="sale-shelf">
           <SaleCarousel products={products} />
         </div>
       </div>
@@ -155,19 +159,21 @@ function SaleCarousel({ products }) {
         ))}
       </div>
       {products.length > 1 && (
-        <>
-          <button className="sale-nav prev" onClick={() => go(-1)} aria-label="Previous offer">
-            <BackIcon />
-          </button>
-          <button className="sale-nav next" onClick={() => go(1)} aria-label="Next offer">
-            <NextIcon />
-          </button>
+        <div className="sale-controls">
           <div className="sale-progress" aria-hidden="true">
             {products.map((p, i) => (
               <span key={p.id} className={i === index ? 'on' : ''} />
             ))}
           </div>
-        </>
+          <div className="sale-arrows">
+            <button className="round-btn" onClick={() => go(-1)} aria-label="Previous offer">
+              <BackIcon width={18} height={18} />
+            </button>
+            <button className="round-btn" onClick={() => go(1)} aria-label="Next offer">
+              <NextIcon width={18} height={18} />
+            </button>
+          </div>
+        </div>
       )}
     </div>
   )
@@ -187,7 +193,7 @@ function SaleItem({ product: p, eager }) {
         <p className="sale-item-title">{p.title}</p>
         <p className="sale-item-price">
           {price == null ? <span className="price-request">{PRICE_ON_REQUEST}</span> : <strong>{formatPrice(price)}</strong>}
-          {strikePrice(p) && <s>{formatPrice(strikePrice(p))}</s>}
+          {off > 0 && <s>{formatPrice(strikePrice(p))}</s>}
         </p>
       </div>
     </Link>
