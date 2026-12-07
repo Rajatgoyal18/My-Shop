@@ -130,6 +130,27 @@ Open http://localhost:5173.
 
 ---
 
+## Environments
+
+There are two fully separate environments. Each has its own branch, website, database and photo storage, so testing never touches the live shop.
+
+| | Production | Test |
+|---|---|---|
+| Git branch | `main` | `test` |
+| Website | [goyal-garments.vercel.app](https://goyal-garments.vercel.app) | [goyal-garments-test.vercel.app](https://goyal-garments-test.vercel.app) |
+| Vercel project | `goyal-garments` | `goyal-garments-test` |
+| Supabase project | `My Shop` | `My Shop Test` |
+| `VITE_APP_ENV` | *(unset)* | `test` (shows a TEST banner and blocks search indexing) |
+
+**Workflow**
+1. Make changes on the `test` branch and push. Only the test site redeploys.
+2. Check them on the test site.
+3. Merge `test` into `main` and push. The live site redeploys.
+
+Each Vercel project uses an *Ignored Build Step* so that it only builds its own branch. Database schema changes must be applied to both Supabase projects. Run them on **test first**.
+
+---
+
 ## Common tasks
 
 | Task | How |

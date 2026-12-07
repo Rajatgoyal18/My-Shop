@@ -6,6 +6,7 @@ import Product from './pages/Product'
 import { AdminShell, Dashboard } from './pages/Admin'
 import Editor from './pages/Editor'
 import { Toaster } from './components/Toast'
+import EnvBanner from './components/EnvBanner'
 import './styles.css'
 
 function OldProductLink() {
@@ -16,6 +17,7 @@ function OldProductLink() {
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
+      <EnvBanner />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/p/:id" element={<Product />} />
