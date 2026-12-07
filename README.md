@@ -22,8 +22,8 @@ The owner adds new stock, with photos, straight from their phone.
 
 ### For customers
 - **Browse the collection:** a fast, mobile-first product grid with photos, prices and sizes.
-- **Search and filter:** search by name or brand, filter by Men / Women / Kids, sort by newest or price.
-- **Clear pricing:** discounts are calculated from MRP, and items show **New**, **% off** and **Sold out** badges.
+- **Search and filter:** search by name or brand, filter by Men / Women / Kids / Clearance Zone, sort by newest or price.
+- **Clear pricing:** discounts are calculated from MRP, items without a price show *Price on request*, and badges mark **New**, **Clearance**, **% off** and **Sold out**.
 - **Product pages:** a swipeable photo gallery with a full-screen view, plus available sizes and details.
 - **One-tap ordering:** *Order on WhatsApp* opens a chat with the item name, price and link already filled in. There is also *Call to order*.
 - **Shareable links:** every product has its own link that previews well in WhatsApp.
@@ -31,7 +31,7 @@ The owner adds new stock, with photos, straight from their phone.
 
 ### For the shop owner (`/admin`)
 - **Phone-friendly panel:** large buttons and simple forms.
-- **Add items in seconds:** take photos with the camera or pick from the gallery (up to 6 per item), then add name, price, MRP, category, brand, sizes and a description.
+- **Add items in seconds:** take photos with the camera or pick from the gallery (up to 6 per item), then add name, optional price and MRP, one or more categories, brand, sizes and a description.
 - **Automatic photo compression:** a 5 MB photo is reduced to about 150 KB in the browser before upload, which saves storage and data.
 - **Stock toggle:** mark an item *Sold out* or *In stock* with one tap.
 - **Edit or delete** any item at any time. Removed photos are also cleaned out of storage.
@@ -165,7 +165,9 @@ Each Vercel project uses an *Ignored Build Step* so that it only builds its own 
 | Add another admin | Create the user in Supabase Auth, then run the `insert into public.admins …` query |
 | Remove an admin | `delete from public.admins where user_id = (select id from auth.users where email = '…');` |
 | Reset the owner's password | Supabase → Authentication → Users → ⋯ → *Send password recovery* |
-| Add a category | Add it to `CATEGORIES` in `config.js` **and** to the `category` check in `schema.sql` |
+| Add a category | Add it to `CATEGORIES` in `config.js` **and** to `products_categories_check` in `schema.sql`, then re-run `schema.sql` on both databases |
+| Change size lists | Edit `SIZE_GROUPS` in `config.js` (no database change needed) |
+| Apply a database change | Re-run `supabase/schema.sql` in the SQL Editor. It is idempotent and upgrades older databases. Run it on **test** first, then on production **before** merging to `main` |
 | Supabase project paused | Supabase dashboard → **Restore project**. No data is lost |
 
 ---
