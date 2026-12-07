@@ -9,9 +9,9 @@ create table if not exists public.products (
   id          uuid primary key default gen_random_uuid(),
   title       text not null,
   description text,
-  price       numeric(10,2) not null check (price >= 0),
-  mrp         numeric(10,2),
-  category    text not null check (category in ('men', 'women', 'kids')),
+  price       numeric(10,2) check (price >= 0),           -- optional
+  mrp         numeric(10,2),                               -- optional
+  categories  text[] not null default '{}',                -- one or more, see check below
   brand       text,
   sizes       text[] not null default '{}',
   images      text[] not null default '{}',
@@ -20,6 +20,26 @@ create table if not exists public.products (
 );
 
 create index if not exists products_created_at_idx on public.products (created_at desc);
+
+-- 1b) Upgrade databases created before 2026-12-07 (single required category, required price).
+--     Copies each item's old category into the new list. Safe to run more than once.
+alter table public.products alter column price drop not null;
+alter table public.products add column if not exists categories text[] not null default '{}';
+do $$
+begin
+  if exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'products' and column_name = 'category') then
+    update public.products set categories = array[category] where cardinality(categories) = 0 and category is not null;
+    alter table public.products alter column category drop not null;   -- legacy column, no longer written
+    alter table public.products drop constraint if exists products_category_check;
+  end if;
+end $$;
+
+alter table public.products drop constraint if exists products_categories_check;
+alter table public.products add constraint products_categories_check
+  check (cardinality(categories) > 0 and categories <@ array['men', 'women', 'kids', 'clearance']::text[]);
+
+create index if not exists products_categories_idx on public.products using gin (categories);
 
 -- 2) Admin allow-list: only users listed here can change products
 create table if not exists public.admins (

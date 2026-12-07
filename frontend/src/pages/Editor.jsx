@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
-import { CATEGORIES, SIZE_PRESETS } from '../config'
+import { CATEGORIES } from '../config'
 import { getProduct, saveProduct, deleteProduct, imageUrl } from '../lib/store'
-import { uid, sortSizes } from '../lib/format'
+import { uid, sortSizes, sizeSectionsFor, PRICE_ON_REQUEST } from '../lib/format'
 import { toast } from '../components/Toast'
 import { BackIcon, CameraIcon, CloseIcon, StarIcon, TrashIcon, CheckIcon } from '../components/Icons'
 
 const MAX_PHOTOS = 6
-const EMPTY = { title: '', price: '', mrp: '', category: '', brand: '', description: '', sizes: [], in_stock: true }
+const EMPTY = { title: '', price: '', mrp: '', categories: [], brand: '', description: '', sizes: [], in_stock: true }
 
 export default function Editor() {
   const { id } = useParams()
@@ -28,9 +28,9 @@ export default function Editor() {
       }
       setForm({
         title: p.title || '',
-        price: String(p.price ?? ''),
-        mrp: p.mrp ? String(p.mrp) : '',
-        category: p.category || '',
+        price: p.price != null ? String(p.price) : '',
+        mrp: p.mrp != null ? String(p.mrp) : '',
+        categories: p.categories || [],
         brand: p.brand || '',
         description: p.description || '',
         sizes: p.sizes || [],
@@ -68,6 +68,11 @@ export default function Editor() {
 
   const makeCover = (key) => setPhotos((ps) => [ps.find((x) => x.key === key), ...ps.filter((x) => x.key !== key)])
 
+  function toggleCategory(c) {
+    setForm((f) => ({ ...f, categories: f.categories.includes(c) ? f.categories.filter((x) => x !== c) : [...f.categories, c] }))
+    setErrors((er) => ({ ...er, categories: undefined }))
+  }
+
   function toggleSize(s) {
     setForm((f) => ({ ...f, sizes: f.sizes.includes(s) ? f.sizes.filter((x) => x !== s) : [...f.sizes, s] }))
   }
@@ -75,9 +80,11 @@ export default function Editor() {
   function validate() {
     const e = {}
     if (!form.title.trim()) e.title = 'Enter the item name'
-    if (!(Number(form.price) > 0)) e.price = 'Enter a valid price'
-    if (form.mrp && Number(form.mrp) < Number(form.price)) e.mrp = 'MRP cannot be lower than the price'
-    if (!form.category) e.category = 'Choose a category'
+    // Price and MRP are both optional, but must be valid when filled in
+    if (form.price !== '' && !(Number(form.price) > 0)) e.price = 'Enter a valid price or leave it empty'
+    if (form.mrp !== '' && !(Number(form.mrp) > 0)) e.mrp = 'Enter a valid MRP or leave it empty'
+    else if (form.price !== '' && form.mrp !== '' && Number(form.mrp) < Number(form.price)) e.mrp = 'MRP cannot be lower than the price'
+    if (!form.categories.length) e.categories = 'Choose at least one category'
     if (!photos.length) e.photos = 'Add at least one photo'
     setErrors(e)
     return Object.keys(e).length === 0
@@ -93,12 +100,13 @@ export default function Editor() {
       setSaving('Saving…')
       const fields = {
         title: form.title.trim(),
-        price: Number(form.price),
-        mrp: form.mrp ? Number(form.mrp) : null,
-        category: form.category,
+        price: form.price !== '' ? Number(form.price) : null,
+        mrp: form.mrp !== '' ? Number(form.mrp) : null,
+        // keep the order of CATEGORIES, not the order they were tapped
+        categories: CATEGORIES.map((c) => c.id).filter((c) => form.categories.includes(c)),
         brand: form.brand.trim() || null,
         description: form.description.trim() || null,
-        sizes: sortSizes(form.sizes),
+        sizes: sortSizes(form.sizes, form.categories),
         in_stock: form.in_stock,
       }
       await saveProduct({
@@ -129,8 +137,10 @@ export default function Editor() {
 
   if (!loaded) return <p className="muted center">Loading…</p>
 
-  const sizeOptions = form.category === 'kids' ? SIZE_PRESETS.kids : SIZE_PRESETS.adult
-  const extraSizes = form.sizes.filter((s) => !sizeOptions.includes(s))
+  const sizeSections = sizeSectionsFor(form.categories)
+  const shownSizes = sizeSections.flatMap((sec) => sec.groups.flatMap((g) => g.sizes))
+  // Sizes saved earlier that are no longer in the lists (e.g. old "6-8Y") stay visible so they can be removed
+  const extraSizes = form.sizes.filter((s) => !shownSizes.includes(s))
 
   return (
     <form className="editor" onSubmit={submit} noValidate>
@@ -192,22 +202,32 @@ export default function Editor() {
         </label>
 
         <div className="field">
-          <span>Category *</span>
-          <div className={`segmented ${errors.category ? 'invalid' : ''}`}>
-            {CATEGORIES.map((c) => (
-              <button type="button" key={c.id} className={form.category === c.id ? 'active' : ''} onClick={() => set('category')(c.id)}>
-                {c.label}
-              </button>
-            ))}
+          <span>Category * <small className="muted">choose one or more</small></span>
+          <div className={`category-picker ${errors.categories ? 'invalid' : ''}`}>
+            {CATEGORIES.map((c) => {
+              const on = form.categories.includes(c.id)
+              return (
+                <button
+                  type="button"
+                  key={c.id}
+                  className={`category-option ${on ? 'active' : ''} ${c.id === 'clearance' ? 'is-clearance' : ''}`}
+                  onClick={() => toggleCategory(c.id)}
+                  aria-pressed={on}
+                >
+                  <span className="tick">{on && <CheckIcon width={14} height={14} />}</span>
+                  {c.label}
+                </button>
+              )
+            })}
           </div>
-          {errors.category && <em className="field-error">{errors.category}</em>}
+          {errors.categories && <em className="field-error">{errors.categories}</em>}
         </div>
 
         <div className="field-row">
           <label className="field">
-            <span>Price (₹) *</span>
+            <span>Price (₹) <small className="muted">optional</small></span>
             <input type="number" inputMode="numeric" min="1" value={form.price} onChange={set('price')} placeholder="999" className={errors.price ? 'invalid' : ''} />
-            {errors.price && <em className="field-error">{errors.price}</em>}
+            {errors.price ? <em className="field-error">{errors.price}</em> : <em className="field-hint">Leave price and MRP empty to show “{PRICE_ON_REQUEST}”</em>}
           </label>
           <label className="field">
             <span>MRP (₹) <small className="muted">optional</small></span>
@@ -223,14 +243,37 @@ export default function Editor() {
 
         <div className="field">
           <span>Sizes available <small className="muted">optional</small></span>
-          <div className="size-picker">
-            {[...sizeOptions, ...extraSizes].map((s) => (
-              <button type="button" key={s} className={`size ${form.sizes.includes(s) ? 'active' : ''}`} onClick={() => toggleSize(s)}>
-                {form.sizes.includes(s) && <CheckIcon width={14} height={14} />}
-                {s}
-              </button>
-            ))}
-          </div>
+          {sizeSections.map((sec) => (
+            <div key={sec.title} className="size-section">
+              {sizeSections.length > 1 && <p className="size-section-title">{sec.title}</p>}
+              {sec.groups.map((g) => (
+                <div key={g.label} className="size-group">
+                  <p className="size-group-label">{g.label}</p>
+                  <div className="size-picker">
+                    {g.sizes.map((s) => (
+                      <button type="button" key={s} className={`size ${form.sizes.includes(s) ? 'active' : ''}`} onClick={() => toggleSize(s)}>
+                        {form.sizes.includes(s) && <CheckIcon width={14} height={14} />}
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
+          {extraSizes.length > 0 && (
+            <div className="size-group">
+              <p className="size-group-label">Older sizes (tap to remove)</p>
+              <div className="size-picker">
+                {extraSizes.map((s) => (
+                  <button type="button" key={s} className="size active" onClick={() => toggleSize(s)}>
+                    <CheckIcon width={14} height={14} />
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <label className="field">

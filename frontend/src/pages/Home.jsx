@@ -2,15 +2,16 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { SHOP, CATEGORIES } from '../config'
 import { listProducts, peekProducts } from '../lib/store'
-import { telLink, whatsappLink } from '../lib/format'
+import { telLink, whatsappLink, displayPrice, categoryLabels } from '../lib/format'
 import ProductCard, { CardSkeleton } from '../components/ProductCard'
 import { TopBar, Footer, WhatsAppFab } from '../components/Layout'
 import { SearchIcon, CloseIcon, PhoneIcon, WhatsAppIcon } from '../components/Icons'
 
 const SORTS = {
   new: { label: 'Newest first', fn: (a, b) => new Date(b.created_at) - new Date(a.created_at) },
-  low: { label: 'Price: low to high', fn: (a, b) => a.price - b.price },
-  high: { label: 'Price: high to low', fn: (a, b) => b.price - a.price },
+  // Items without a price always go last
+  low: { label: 'Price: low to high', fn: (a, b) => (displayPrice(a) ?? Infinity) - (displayPrice(b) ?? Infinity) },
+  high: { label: 'Price: high to low', fn: (a, b) => (displayPrice(b) ?? -Infinity) - (displayPrice(a) ?? -Infinity) },
 }
 
 export default function Home() {
@@ -37,7 +38,7 @@ export default function Home() {
 
   const counts = useMemo(() => {
     const c = { all: products?.length || 0 }
-    for (const p of products || []) c[p.category] = (c[p.category] || 0) + 1
+    for (const p of products || []) for (const id of p.categories) c[id] = (c[id] || 0) + 1
     return c
   }, [products])
 
@@ -45,10 +46,10 @@ export default function Home() {
     if (!products) return null
     const words = q.toLowerCase().split(/\s+/).filter(Boolean)
     return products
-      .filter((p) => cat === 'all' || p.category === cat)
+      .filter((p) => cat === 'all' || p.categories.includes(cat))
       .filter((p) => {
         if (!words.length) return true
-        const hay = `${p.title} ${p.brand || ''} ${p.description || ''} ${p.category}`.toLowerCase()
+        const hay = `${p.title} ${p.brand || ''} ${p.description || ''} ${categoryLabels(p.categories)}`.toLowerCase()
         return words.every((w) => hay.includes(w))
       })
       .sort((a, b) => (a.in_stock === b.in_stock ? SORTS[sort].fn(a, b) : a.in_stock ? -1 : 1))
@@ -103,7 +104,7 @@ export default function Home() {
                   key={c.id}
                   role="tab"
                   aria-selected={cat === c.id}
-                  className={`chip ${cat === c.id ? 'active' : ''}`}
+                  className={`chip ${c.id === 'clearance' ? 'chip-clearance' : ''} ${cat === c.id ? 'active' : ''}`}
                   onClick={() => update('c', c.id)}
                 >
                   {c.label}

@@ -3,7 +3,7 @@ import { Link, Outlet, useNavigate } from 'react-router-dom'
 import { SHOP, CATEGORIES } from '../config'
 import { isDemo } from '../lib/supabase'
 import { getAdminSession, signIn, signOut, listProducts, setInStock, deleteProduct } from '../lib/store'
-import { formatPrice, categoryLabel } from '../lib/format'
+import { categoryLabels, priceText } from '../lib/format'
 import ProductImage from '../components/ProductImage'
 import { toast } from '../components/Toast'
 import { PlusIcon, EditIcon, TrashIcon, LogoutIcon, SearchIcon } from '../components/Icons'
@@ -125,7 +125,7 @@ export function Dashboard() {
   }, [products])
 
   const visible = (products || []).filter((p) => {
-    if (cat !== 'all' && p.category !== cat) return false
+    if (cat !== 'all' && !p.categories.includes(cat)) return false
     const s = q.trim().toLowerCase()
     return !s || `${p.title} ${p.brand || ''}`.toLowerCase().includes(s)
   })
@@ -198,7 +198,7 @@ export function Dashboard() {
             <Link to={`/admin/edit/${p.id}`} className="admin-info">
               <span className="admin-title">{p.title}</span>
               <span className="muted small">
-                {formatPrice(p.price)} · {categoryLabel(p.category)} · {p.images.length} photo{p.images.length === 1 ? '' : 's'}
+                {priceText(p)} · {categoryLabels(p.categories)} · {p.images.length} photo{p.images.length === 1 ? '' : 's'}
               </span>
             </Link>
             <label className="switch" title={p.in_stock ? 'In stock' : 'Sold out'}>

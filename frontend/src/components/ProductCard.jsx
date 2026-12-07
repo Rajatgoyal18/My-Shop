@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import ProductImage from './ProductImage'
-import { formatPrice, discountPercent, isNew } from '../lib/format'
+import { formatPrice, discountPercent, isNew, displayPrice, strikePrice, PRICE_ON_REQUEST } from '../lib/format'
 
 export default function ProductCard({ product: p }) {
   const off = discountPercent(p)
@@ -9,6 +9,7 @@ export default function ProductCard({ product: p }) {
       <div className="card-media">
         <ProductImage path={p.images[0]} thumb alt={p.title} backdrop />
         <div className="card-badges">
+          {p.categories.includes('clearance') && <span className="badge badge-clearance">Clearance</span>}
           {isNew(p) && <span className="badge badge-new">New</span>}
           {off > 0 && <span className="badge badge-off">{off}% off</span>}
         </div>
@@ -18,8 +19,12 @@ export default function ProductCard({ product: p }) {
         {p.brand && <p className="card-brand">{p.brand}</p>}
         <h3 className="card-title">{p.title}</h3>
         <p className="card-price">
-          <strong>{formatPrice(p.price)}</strong>
-          {off > 0 && <s>{formatPrice(p.mrp)}</s>}
+          {displayPrice(p) == null ? (
+            <span className="price-request">{PRICE_ON_REQUEST}</span>
+          ) : (
+            <strong>{formatPrice(displayPrice(p))}</strong>
+          )}
+          {off > 0 && <s>{formatPrice(strikePrice(p))}</s>}
         </p>
       </div>
     </Link>

@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { SHOP } from '../config'
 import { getProduct, listProducts, imageUrl } from '../lib/store'
-import { formatPrice, discountPercent, isNew, categoryLabel, telLink, whatsappLink } from '../lib/format'
+import { formatPrice, discountPercent, isNew, categoryLabel, telLink, whatsappLink, priceText, displayPrice, strikePrice, PRICE_ON_REQUEST } from '../lib/format'
+
+// The category used for "More in …": the first real one, falling back to Clearance Zone
+const mainCategory = (p) => p.categories.find((c) => c !== 'clearance') || p.categories[0]
 import ProductImage from '../components/ProductImage'
 import ProductCard from '../components/ProductCard'
 import { TopBar, Footer } from '../components/Layout'
@@ -37,7 +40,7 @@ export default function Product() {
         setProduct(p)
         if (p) document.title = `${p.title} — ${SHOP.name}`
         return listProducts().then((all) => {
-          if (alive && p) setRelated(all.filter((x) => x.category === p.category && x.id !== p.id && x.in_stock).slice(0, 4))
+          if (alive && p) setRelated(all.filter((x) => x.categories.includes(mainCategory(p)) && x.id !== p.id && x.in_stock).slice(0, 4))
         })
       })
       .catch(() => alive && setProduct(null))
@@ -59,7 +62,7 @@ export default function Product() {
 
   async function share() {
     const url = `${window.location.origin}/p/${product.id}`
-    const data = { title: product.title, text: `${product.title} – ${formatPrice(product.price)} at ${SHOP.name}`, url }
+    const data = { title: product.title, text: `${product.title} – ${priceText(product)} at ${SHOP.name}`, url }
     try {
       if (navigator.share) await navigator.share(data)
       else {
@@ -166,7 +169,11 @@ export default function Product() {
 
           <div className="pdp-info">
             <div className="pdp-tags">
-              <Link to={`/?c=${p.category}`} className="tag">{categoryLabel(p.category)}</Link>
+              {p.categories.map((c) => (
+                <Link key={c} to={`/?c=${c}`} className={`tag ${c === 'clearance' ? 'tag-clearance' : ''}`}>
+                  {categoryLabel(c)}
+                </Link>
+              ))}
               {isNew(p) && <span className="tag tag-new">New arrival</span>}
               {p.in_stock ? <span className="tag tag-ok">In stock</span> : <span className="tag tag-out">Sold out</span>}
             </div>
@@ -174,10 +181,14 @@ export default function Product() {
             <h1 className="pdp-title">{p.title}</h1>
 
             <div className="pdp-price">
-              <strong>{formatPrice(p.price)}</strong>
+              {displayPrice(p) == null ? (
+                <span className="price-request">{PRICE_ON_REQUEST}</span>
+              ) : (
+                <strong>{formatPrice(displayPrice(p))}</strong>
+              )}
               {off > 0 && (
                 <>
-                  <s>{formatPrice(p.mrp)}</s>
+                  <s>{formatPrice(strikePrice(p))}</s>
                   <span className="save">{off}% off</span>
                 </>
               )}
@@ -223,8 +234,8 @@ export default function Product() {
         {related.length > 0 && (
           <section className="related">
             <div className="section-head">
-              <h2>More in {categoryLabel(p.category)}</h2>
-              <Link to={`/?c=${p.category}`}>See all →</Link>
+              <h2>More in {categoryLabel(mainCategory(p))}</h2>
+              <Link to={`/?c=${mainCategory(p)}`}>See all →</Link>
             </div>
             <div className="grid">
               {related.map((r) => <ProductCard key={r.id} product={r} />)}
