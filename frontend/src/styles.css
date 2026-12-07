@@ -1007,14 +1007,36 @@ button.off-badge:hover { transform: scale(1.06) rotate(-4deg); }
 }
 
 @media (min-width: 1024px) {
-  .plp-layout.has-side { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; align-items: start; }
+  .plp-layout.has-side { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 36px; align-items: start; }
+  /* A card of its own, scrolling with the page (no inner scrollbar) */
   .plp-side {
-    display: block; position: sticky; top: 96px; max-height: calc(100vh - 116px); overflow-y: auto;
-    padding-right: 8px; scrollbar-width: thin;
+    display: block; padding: 20px 22px 8px; border: 1px solid var(--line); border-radius: 22px;
+    background: color-mix(in srgb, var(--surface) 72%, transparent);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   }
+  .plp-side .fgroup:last-child { border-bottom: 0; }
+  .plp-main .plp-bar { border-top: 0; padding-top: 4px; }
   .filter-btn, .sheet-wrap { display: none; }
   .has-side .plp-main > .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 20px; }
 }
 @media (min-width: 1360px) {
-  .plp-layout.has-side { grid-template-columns: 260px minmax(0, 1fr); gap: 48px; }
+  .plp-layout.has-side { grid-template-columns: 280px minmax(0, 1fr); gap: 44px; }
+}
+
+/* ═════════════════ Big screens: use the extra width instead of empty margins ═════════════════ */
+@media (min-width: 1440px) {
+  .container { max-width: 1440px; padding-left: 48px; padding-right: 48px; }
+  .prow-track { margin: 0 -48px; padding: 4px 48px 10px; scroll-padding: 0 48px; }
+  .has-side .plp-main > .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 22px; }
+}
+@media (min-width: 1700px) {
+  .container { max-width: 1680px; padding-left: 64px; padding-right: 64px; }
+  .prow-track { margin: 0 -64px; padding: 4px 64px 10px; scroll-padding: 0 64px; grid-auto-columns: calc((100% - 4 * 24px) / 5.25); }
+  .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .plp-layout.has-side { grid-template-columns: 300px minmax(0, 1fr); gap: 52px; }
+  .has-side .plp-main > .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 44px 26px; }
+}
+@media (min-width: 2100px) {
+  .container { max-width: 1960px; }
+  .has-side .plp-main > .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
