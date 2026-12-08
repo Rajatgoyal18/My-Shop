@@ -73,11 +73,8 @@ export function SalePanel({ products, maxOff, onShop }) {
             <SparkleIcon width={14} height={14} /> Limited time offer
           </p>
           <h2 id="sale-title" className="sale-title">
-            Clearance Sale <em>is live</em>
+            Clearance <em>Zone</em>
           </h2>
-          <p className="sale-sub">
-            {maxOff ? `Up to ${maxOff}% off on last pieces.` : 'Our lowest prices on last pieces.'} Once they’re gone, they’re gone.
-          </p>
           <div className="sale-actions">
             <button className="btn sale-cta" onClick={onShop}>
               Explore deals <ArrowRightIcon width={17} height={17} />

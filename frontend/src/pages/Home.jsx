@@ -11,7 +11,8 @@ import { CategoryCircles, ProductRow } from '../components/HomeSections'
 import { Reveal } from '../components/Motion'
 
 // Home page rows, in this order. Each row shows the newest in-stock items first.
-const ROWS = ['clearance', 'men', 'women', 'kids']
+// Clearance has no row: the sale panel at the top already shows those items.
+const ROWS = ['men', 'women', 'kids']
 const ROW_LIMIT = 10
 
 export default function Home() {
