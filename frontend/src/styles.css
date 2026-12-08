@@ -1040,3 +1040,22 @@ button.off-badge:hover { transform: scale(1.06) rotate(-4deg); }
   .container { max-width: 1960px; }
   .has-side .plp-main > .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
+
+/* ═════════════════ Compact sale panel on phones and tablets ═════════════════ */
+@media (max-width: 899px) {
+  .sale-copy { padding: 20px 20px 22px; }
+  .sale-eyebrow { font-size: 10.5px; letter-spacing: 0.16em; }
+  .sale-title { margin-top: 8px; max-width: 11ch; font-size: 32px; line-height: 1.02; }
+  .sale-title em { display: inline; }
+  .sale-sub { margin-top: 8px; max-width: 26ch; font-size: 13px; line-height: 1.45; }
+  .sale-actions { margin-top: 14px; gap: 10px 14px; }
+  .sale-cta.btn { height: 42px; padding: 0 18px; font-size: 14px; }
+  .sale-count { font-size: 12px; }
+  .off-badge.sale-badge { top: 16px; right: 14px; width: 78px; height: 78px; }
+  .sale-badge .off-core { font-size: 7px; }
+  .sale-badge .off-core strong { font-size: 21px; }
+  .sale-shelf { padding: 14px 0 16px; }
+  .sale-item { flex-basis: 40%; }
+  .sale-controls { padding-top: 10px; }
+}
+@media (min-width: 560px) and (max-width: 899px) { .sale-item { flex-basis: 27%; } }
