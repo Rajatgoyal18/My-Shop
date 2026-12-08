@@ -1059,3 +1059,40 @@ button.off-badge:hover { transform: scale(1.06) rotate(-4deg); }
   .sale-controls { padding-top: 10px; }
 }
 @media (min-width: 560px) and (max-width: 899px) { .sale-item { flex-basis: 27%; } }
+
+/* ═════════════════ Sale panel: one-line title, centred copy ═════════════════ */
+.sale-copy { container-type: inline-size; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.sale-copy .sale-title {
+  margin: 0; max-width: none; white-space: nowrap; font-weight: 700; line-height: 1;
+  font-size: min(14.5cqi, 72px); letter-spacing: -0.01em;
+}
+.sale-copy .sale-title em { display: inline; font-weight: 600; }
+.sale-copy .sale-eyebrow { margin-top: 12px; }
+.sale-copy .sale-actions { justify-content: center; margin-top: 20px; }
+.sale-copy .sale-cta.btn { height: 54px; padding: 0 30px; font-size: 16.5px; gap: 10px; }
+@media (max-width: 899px) {
+  .sale-copy { padding: 24px 20px 26px; }
+  .off-badge.sale-badge { top: auto; bottom: 14px; right: 14px; width: 64px; height: 64px; }
+  .sale-badge .off-core { font-size: 6px; }
+  .sale-badge .off-core strong { font-size: 18px; }
+  .sale-badge .off-ring text { font-size: 10px; }
+}
+/* Phones: no room for the sticker beside the centred button; the bar above already says "Up to X% off" */
+@media (max-width: 559px) { .off-badge.sale-badge { display: none; } }
+@media (min-width: 900px) {
+  .sale-panel { grid-template-columns: minmax(360px, 1fr) 2fr; }
+  .sale-copy { padding: 44px 36px; }
+  .sale-copy .sale-eyebrow { margin-top: 16px; }
+  .sale-copy .sale-actions { margin-top: 28px; }
+  .sale-copy .sale-cta.btn { height: 58px; padding: 0 34px; font-size: 17px; }
+  .sale-controls { padding-left: 96px; }
+}
+
+/* Category circle that cycles photos */
+.cover-cycle { position: relative; display: block; width: 100%; height: 100%; }
+.cover-slide { position: absolute; inset: 0; opacity: 0; transform: scale(1.06); transition: opacity 0.9s var(--ease), transform 3.6s var(--ease); }
+.cover-slide.on { opacity: 1; transform: scale(1); }
+.cover-slide img, .cover-slide .img-placeholder { width: 100%; height: 100%; object-fit: cover; }
+
+/* Product page: brand between the Back button and the photos */
+.back-link + .pdp-brand { margin: -4px 0 14px; font-size: 12.5px; }

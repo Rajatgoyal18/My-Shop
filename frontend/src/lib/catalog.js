@@ -10,8 +10,10 @@ export const categoryPath = (id) => `/${SLUGS[id] || id}`
 /** Short names used in the header menu. */
 export const NAV_LABEL = { men: 'Men', women: 'Women', kids: 'Kids', clearance: 'Sale' }
 
-/** Category pages, in menu order. */
-export const CATEGORY_PAGES = CATEGORIES.map((c) => ({ ...c, path: categoryPath(c.id), nav: NAV_LABEL[c.id] || c.label }))
+/** Category pages, in menu order: Sale comes first, right after Home. */
+export const CATEGORY_PAGES = [...CATEGORIES]
+  .sort((a, b) => (a.id === 'clearance' ? -1 : b.id === 'clearance' ? 1 : 0))
+  .map((c) => ({ ...c, path: categoryPath(c.id), nav: NAV_LABEL[c.id] || c.label }))
 
 // ── Sorting ────────────────────────────────────────────────────
 export const SORTS = {

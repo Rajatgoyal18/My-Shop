@@ -121,6 +121,7 @@ export default function Product() {
         <button className="back-link" onClick={back}>
           <BackIcon width={18} height={18} /> Back
         </button>
+        {p.brand && <p className="pdp-brand">{p.brand}</p>}
 
         <div className="pdp">
           <div className="pdp-gallery">
@@ -187,7 +188,6 @@ export default function Product() {
                 </span>
               </Link>
             )}
-            {p.brand && <p className="pdp-brand">{p.brand}</p>}
             <h1 className="pdp-title">{p.title}</h1>
 
             <div className="pdp-price">

@@ -1,5 +1,5 @@
-import { useRef } from 'react'
-import { CATEGORIES } from '../config'
+import { useEffect, useRef, useState } from 'react'
+import { CATEGORY_PAGES } from '../lib/catalog'
 import ProductImage from './ProductImage'
 import ProductCard from './ProductCard'
 import { ArrowRightIcon, BackIcon, NextIcon } from './Icons'
@@ -48,10 +48,16 @@ export function ProductRow({ id, title, items, total, onViewAll, viewAllLabel = 
 
 /** Round photo per category (newest item in it), like a store's department row. */
 export function CategoryCircles({ products, counts, onPick }) {
-  const items = CATEGORIES.filter((c) => counts[c.id] > 0).map((c) => ({
+  const items = CATEGORY_PAGES.filter((c) => counts[c.id] > 0).map((c) => ({
     ...c,
     cover: products.find((p) => p.categories.includes(c.id) && p.images.length)?.images[0],
   }))
+  // The Sale circle cycles through the sale items' photos (in-stock first)
+  const saleCovers = products
+    .filter((p) => p.categories.includes('clearance') && p.images.length)
+    .sort((a, b) => (a.in_stock === b.in_stock ? 0 : a.in_stock ? -1 : 1))
+    .slice(0, 8)
+    .map((p) => p.images[0])
   if (items.length < 2) return null
   return (
     <section className="container cats" aria-labelledby="cat-title">
@@ -71,7 +77,11 @@ export function CategoryCircles({ products, counts, onPick }) {
           >
             <span className="cat-frame">
               <span className="cat-img">
-                <ProductImage path={c.cover} thumb alt="" />
+                {c.id === 'clearance' && saleCovers.length > 1 ? (
+                  <CoverCycle paths={saleCovers} />
+                ) : (
+                  <ProductImage path={c.cover} thumb alt="" />
+                )}
               </span>
             </span>
             <span className="cat-name">{c.id === 'clearance' ? 'Sale' : c.label}</span>
@@ -80,5 +90,28 @@ export function CategoryCircles({ products, counts, onPick }) {
         ))}
       </div>
     </section>
+  )
+}
+
+const CYCLE_MS = 3000
+
+/** Photos stacked on top of each other; a new one fades in every 3 seconds. */
+function CoverCycle({ paths }) {
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const t = setInterval(() => {
+      if (!document.hidden) setI((n) => (n + 1) % paths.length)
+    }, CYCLE_MS)
+    return () => clearInterval(t)
+  }, [paths.length])
+  return (
+    <span className="cover-cycle">
+      {paths.map((p, n) => (
+        <span key={p} className={`cover-slide ${n === i ? 'on' : ''}`}>
+          <ProductImage path={p} thumb alt="" eager={n < 2} />
+        </span>
+      ))}
+    </span>
   )
 }

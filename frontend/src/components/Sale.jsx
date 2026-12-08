@@ -64,24 +64,20 @@ export function OffBadge({ maxOff, className = '', onClick }) {
 
 /** Split panel: dark offer card on the left, auto-sliding sale products on the right. */
 export function SalePanel({ products, maxOff, onShop }) {
-  const inStock = products.filter((p) => p.in_stock).length
   return (
     <section className="container sale" aria-labelledby="sale-title">
       <div className="sale-panel">
         <div className="sale-copy">
-          <p className="sale-eyebrow">
-            <SparkleIcon width={14} height={14} /> Limited time offer
-          </p>
           <h2 id="sale-title" className="sale-title">
             Clearance <em>Zone</em>
           </h2>
+          <p className="sale-eyebrow">
+            <SparkleIcon width={14} height={14} /> Limited time offer
+          </p>
           <div className="sale-actions">
             <button className="btn sale-cta" onClick={onShop}>
-              Explore deals <ArrowRightIcon width={17} height={17} />
+              Explore deals <ArrowRightIcon width={19} height={19} />
             </button>
-            <span className="sale-count">
-              {inStock} {inStock === 1 ? 'style' : 'styles'} left
-            </span>
           </div>
           {maxOff > 0 && <OffBadge maxOff={maxOff} className="sale-badge" />}
         </div>
