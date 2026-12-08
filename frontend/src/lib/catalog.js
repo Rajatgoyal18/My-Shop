@@ -54,7 +54,8 @@ export function searchProducts(products, query) {
   const terms = words(query)
   if (!terms.length) return []
   return products.filter((p) => {
-    const hay = words(`${p.title} ${p.brand || ''} ${p.description || ''} ${categoryLabels(p.categories)} ${p.sizes.join(' ')}`)
+    const colours = (p.variants || []).map((v) => v.color).join(' ')
+    const hay = words(`${p.title} ${p.brand || ''} ${p.description || ''} ${categoryLabels(p.categories)} ${p.sizes.join(' ')} ${colours}`)
     return terms.every((t) => {
       const cat = CATEGORY_WORDS[t]
       if (cat) return p.categories.includes(cat)

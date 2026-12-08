@@ -2,6 +2,11 @@ import { Link } from 'react-router-dom'
 import ProductImage from './ProductImage'
 import { formatPrice, discountPercent, isNew, displayPrice, strikePrice, PRICE_ON_REQUEST } from '../lib/format'
 import { ArrowRightIcon } from './Icons'
+import { pricesDiffer } from '../lib/variants'
+
+/** "From" before the price when colours or sizes cost different amounts. */
+const From = ({ p }) => (pricesDiffer(p) ? <span className="card-from">From</span> : null)
+const colourText = (p) => (p.variants?.length > 1 ? `${p.variants.length} colours` : '')
 
 const MAX_SIZES_SHOWN = 4
 // On mouse/trackpad devices, hovering a card shows its second photo. Skipped on phones to save data.
@@ -22,7 +27,9 @@ export default function ProductCard({ product: p, index = 0 }) {
     >
       <div className="card-media">
         <ProductImage path={p.images[0]} thumb alt={p.title} backdrop eager={index < 4} />
-        {canHover && p.images[1] && <ProductImage path={p.images[1]} thumb alt="" className="card-alt" />}
+        {canHover && (p.variants?.[1]?.images[0] || p.images[1]) && (
+          <ProductImage path={p.variants?.[1]?.images[0] || p.images[1]} thumb alt="" className="card-alt" />
+        )}
         {/* one badge at a time: Sale beats New */}
         {onSale ? (
           <span className="badge badge-clearance">Sale</span>
@@ -35,6 +42,7 @@ export default function ProductCard({ product: p, index = 0 }) {
         {p.brand && <p className="card-brand">{p.brand}</p>}
         <h3 className="card-title">{p.title}</h3>
         <p className="card-price">
+          {price != null && <From p={p} />}
           {price == null ? <span className="price-request">{PRICE_ON_REQUEST}</span> : <strong>{formatPrice(price)}</strong>}
           {off > 0 && (
             <>
@@ -43,6 +51,7 @@ export default function ProductCard({ product: p, index = 0 }) {
             </>
           )}
         </p>
+        {colourText(p) && <p className="card-colours">{colourText(p)}</p>}
         {p.sizes.length > 0 && (
           <p className="card-sizes">
             {p.sizes.slice(0, MAX_SIZES_SHOWN).join(' · ')}
@@ -70,6 +79,7 @@ export function ProductListItem({ product: p, index = 0 }) {
         {p.brand && <p className="card-brand">{p.brand}</p>}
         <h3 className="litem-title">{p.title}</h3>
         <p className="card-price litem-price">
+          {price != null && <From p={p} />}
           {price == null ? <span className="price-request">{PRICE_ON_REQUEST}</span> : <strong>{formatPrice(price)}</strong>}
           {off > 0 && (
             <>
@@ -78,6 +88,7 @@ export function ProductListItem({ product: p, index = 0 }) {
             </>
           )}
         </p>
+        {colourText(p) && <p className="card-colours">{p.variants.map((v) => v.color).join(' · ')}</p>}
         {p.description && <p className="litem-desc">{p.description}</p>}
         {p.sizes.length > 0 && (
           <div className="litem-sizes" aria-label="Sizes">

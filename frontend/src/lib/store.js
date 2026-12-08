@@ -1,6 +1,7 @@
 import { supabase, isDemo } from './supabase'
 import { processImage, blobToDataUrl } from './images'
 import { uid, sortSizes } from './format'
+import { allImages, normalizeVariant, summarize } from './variants'
 
 const BUCKET = 'product-images'
 let cache = null
@@ -43,7 +44,8 @@ const toNumber = (v) => (v === null || v === undefined || v === '' ? null : Numb
 function normalize(row) {
   // Older rows (and old demo data) have a single `category`; newer ones have `categories`.
   const categories = row.categories?.length ? row.categories : row.category ? [row.category] : []
-  return {
+  const variants = (Array.isArray(row.variants) ? row.variants : []).map((v) => normalizeVariant(v, categories))
+  const p = {
     ...row,
     categories,
     price: toNumber(row.price),
@@ -51,7 +53,10 @@ function normalize(row) {
     sizes: sortSizes(row.sizes || [], categories),
     images: row.images || [],
     in_stock: row.in_stock !== false,
+    variants,
   }
+  // With colours, the item's photos/price/sizes/stock always follow its colours
+  return variants.length ? { ...p, ...summarize(variants, categories) } : p
 }
 
 export const peekProducts = () => cache
@@ -79,23 +84,36 @@ export async function getProduct(id) {
 
 /**
  * images: ordered list of { path } (already uploaded) or { file } (new)
+ * variants: optional colours, each { color, price, mrp, sizes, size_prices, in_stock, images }
+ *           with images in the same { path } / { file } form
  * onProgress(done, total) called while uploading photos
  */
-export async function saveProduct({ id, fields, images, onProgress }) {
-  const newCount = images.filter((i) => i.file).length
+export async function saveProduct({ id, fields, images = [], variants = [], onProgress }) {
+  const newCount = [images, ...variants.map((v) => v.images)].flat().filter((i) => i.file).length
   let done = 0
   onProgress?.(0, newCount)
-  const paths = []
-  for (const img of images) {
-    if (img.file) {
-      paths.push(await uploadImage(img.file))
-      onProgress?.(++done, newCount)
-    } else {
-      paths.push(img.path)
+  async function upload(list) {
+    const paths = []
+    for (const img of list) {
+      if (img.file) {
+        paths.push(await uploadImage(img.file))
+        onProgress?.(++done, newCount)
+      } else {
+        paths.push(img.path)
+      }
     }
+    return paths
   }
 
-  const row = { ...fields, images: paths }
+  let row
+  if (variants.length) {
+    const saved = []
+    for (const v of variants) saved.push(normalizeVariant({ ...v, images: await upload(v.images) }, fields.categories))
+    row = { ...fields, variants: saved, ...summarize(saved, fields.categories) }
+  } else {
+    row = { ...fields, variants: [], images: await upload(images) }
+  }
+  const paths = allImages(row)
   let saved
   let removed = []
 
@@ -112,7 +130,7 @@ export async function saveProduct({ id, fields, images, onProgress }) {
     demoSave(list)
   } else if (id) {
     const old = await getProduct(id)
-    removed = (old?.images || []).filter((p) => !paths.includes(p))
+    removed = (old ? allImages(old) : []).filter((p) => !paths.includes(p))
     const { data, error } = await supabase.from('products').update(row).eq('id', id).select().single()
     if (error) throw error
     saved = data
@@ -127,17 +145,21 @@ export async function saveProduct({ id, fields, images, onProgress }) {
   return normalize(saved)
 }
 
+/** Marks the whole item (every colour) in stock or sold out. */
 export async function setInStock(id, in_stock) {
+  const current = await getProduct(id)
+  const variants = (current?.variants || []).map((v) => ({ ...v, in_stock }))
+  const change = variants.length ? { in_stock, variants } : { in_stock }
   if (isDemo) {
     const list = demoLoad()
     const p = list.find((x) => x.id === id)
-    if (p) p.in_stock = in_stock
+    if (p) Object.assign(p, change)
     demoSave(list)
   } else {
-    const { error } = await supabase.from('products').update({ in_stock }).eq('id', id)
+    const { error } = await supabase.from('products').update(change).eq('id', id)
     if (error) throw error
   }
-  cache = cache?.map((p) => (p.id === id ? { ...p, in_stock } : p)) || null
+  cache = cache?.map((p) => (p.id === id ? { ...p, ...change } : p)) || null
 }
 
 export async function deleteProduct(product) {
@@ -146,7 +168,7 @@ export async function deleteProduct(product) {
   } else {
     const { error } = await supabase.from('products').delete().eq('id', product.id)
     if (error) throw error
-    await removeImages(product.images).catch(() => {})
+    await removeImages(allImages(product)).catch(() => {})
   }
   cache = cache?.filter((p) => p.id !== product.id) || null
 }

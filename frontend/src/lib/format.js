@@ -57,14 +57,23 @@ export function isNew(p) {
 
 export const telLink = () => `tel:${SHOP.phone.replace(/[^\d+]/g, '')}`
 
-export function whatsappLink(product) {
+/**
+ * WhatsApp chat with the shop, pre-filled with the item.
+ * choice: what the customer picked on the product page — { color, size, price, variant }.
+ */
+export function whatsappLink(product, choice = {}) {
   let text = `Namaste ${SHOP.name}! 🙏`
   if (product) {
+    const price = choice.price !== undefined ? choice.price : displayPrice(product)
     text += `\n\nI’m interested in this item:\n*${product.title}*`
     if (product.brand) text += ` (${product.brand})`
-    if (displayPrice(product) != null) text += `\nPrice: ${formatPrice(displayPrice(product))}`
-    if (product.sizes?.length) text += `\nSize: `
-    text += `\n\n${window.location.origin}/p/${product.id}`
+    if (choice.color) text += `\nColour: ${choice.color}`
+    if (choice.size) text += `\nSize: ${choice.size}`
+    else if (product.sizes?.length) text += `\nSize: `
+    if (price != null) text += `\nPrice: ${formatPrice(price)}`
+    // Link straight to the chosen colour
+    const query = choice.variant > 0 ? `?colour=${choice.variant + 1}` : ''
+    text += `\n\n${window.location.origin}/p/${product.id}${query}`
   }
   return `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(text)}`
 }

@@ -41,6 +41,14 @@ alter table public.products add constraint products_categories_check
 
 create index if not exists products_categories_idx on public.products using gin (categories);
 
+-- 1c) Colours (added 2026-12-08). Optional list; each entry is one colour of the item:
+--     { "id", "color", "images": [...], "price", "mrp", "sizes": [...], "size_prices": { "XL": 1299 }, "in_stock" }
+--     When an item has colours, images/price/mrp/sizes/in_stock above are a summary of them
+--     (cover = first colour, price = cheapest colour in stock, sizes = all colours together).
+alter table public.products add column if not exists variants jsonb not null default '[]'::jsonb;
+alter table public.products drop constraint if exists products_variants_check;
+alter table public.products add constraint products_variants_check check (jsonb_typeof(variants) = 'array');
+
 -- 2) Admin allow-list: only users listed here can change products
 create table if not exists public.admins (
   user_id uuid primary key references auth.users (id) on delete cascade

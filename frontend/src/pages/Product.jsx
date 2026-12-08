@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { SHOP } from '../config'
 import { getProduct, listProducts, imageUrl } from '../lib/store'
 import { formatPrice, discountPercent, isNew, categoryLabel, telLink, whatsappLink, priceText, displayPrice, strikePrice, PRICE_ON_REQUEST } from '../lib/format'
 import { categoryPath, relatedProducts } from '../lib/catalog'
+import { viewOf } from '../lib/variants'
 import ProductImage from '../components/ProductImage'
 import { ProductRow } from '../components/HomeSections'
 
@@ -23,6 +24,27 @@ export default function Product() {
   // Gallery box follows the cover photo's shape (clamped so very tall/wide photos stay usable)
   const [ratio, setRatio] = useState(4 / 5)
   const track = useRef(null)
+  // Chosen colour lives in the URL (?colour=2) so a shared link opens the same colour
+  const [params, setParams] = useSearchParams()
+  const colourCount = product?.variants?.length || 0
+  const vi = Math.min(Math.max((Number(params.get('colour')) || 1) - 1, 0), Math.max(colourCount - 1, 0))
+  const [size, setSize] = useState('')
+
+  // A different colour has its own photos: start its gallery from the first photo
+  useEffect(() => {
+    setIndex(0)
+    setRatio(4 / 5)
+    track.current?.scrollTo({ left: 0 })
+  }, [vi])
+
+  function pickColour(i) {
+    const next = new URLSearchParams(params)
+    if (i > 0) next.set('colour', String(i + 1))
+    else next.delete('colour')
+    setParams(next, { replace: true })
+    // Keep the chosen size if the new colour has it
+    if (size && !product.variants[i].sizes.includes(size)) setSize('')
+  }
 
   function onCoverLoad(e) {
     const { naturalWidth: w, naturalHeight: h } = e.currentTarget
@@ -34,6 +56,7 @@ export default function Product() {
     setProduct(undefined)
     setIndex(0)
     setRelated([])
+    setSize('')
     setRatio(4 / 5)
     window.scrollTo(0, 0)
     getProduct(id)
@@ -63,8 +86,10 @@ export default function Product() {
   }
 
   async function share() {
-    const url = `${window.location.origin}/p/${product.id}`
-    const data = { title: product.title, text: `${product.title} – ${priceText(product)} at ${SHOP.name}`, url }
+    const url = `${window.location.origin}/p/${product.id}${vi > 0 ? `?colour=${vi + 1}` : ''}`
+    const shown = viewOf(product, vi, size)
+    const name = shown.color ? `${product.title} (${shown.color})` : product.title
+    const data = { title: name, text: `${name} – ${priceText(shown)} at ${SHOP.name}`, url }
     try {
       if (navigator.share) await navigator.share(data)
       else {
@@ -111,8 +136,11 @@ export default function Product() {
   }
 
   const p = product
-  const off = discountPercent(p)
-  const images = p.images.length ? p.images : [null]
+  const view = viewOf(p, vi, size) // photos, price, sizes and stock of the chosen colour and size
+  const off = discountPercent(view)
+  const images = view.images.length ? view.images : [null]
+  const price = displayPrice(view)
+  const order = whatsappLink(p, { color: view.color, size, price, variant: vi })
 
   return (
     <div className="page has-cta">
@@ -129,7 +157,7 @@ export default function Product() {
               <div className="gallery-track" ref={track} onScroll={onScroll}>
                 {images.map((path, i) => (
                   <button
-                    key={i}
+                    key={`${vi}-${i}`}
                     className="gallery-slide"
                     style={{ aspectRatio: ratio }}
                     onClick={() => path && setZoom(i)}
@@ -144,7 +172,7 @@ export default function Product() {
                   </button>
                 ))}
               </div>
-              {!p.in_stock && <span className="soldout soldout-lg">Sold out</span>}
+              {!view.in_stock && <span className="soldout soldout-lg">Sold out</span>}
               {images.length > 1 && (
                 <>
                   <button className="gallery-nav prev" onClick={() => goTo(Math.max(0, index - 1))} disabled={index === 0} aria-label="Previous photo">
@@ -162,7 +190,7 @@ export default function Product() {
             {images.length > 1 && (
               <div className="thumbs">
                 {images.map((path, i) => (
-                  <button key={i} className={`thumb ${i === index ? 'active' : ''}`} onClick={() => goTo(i)} aria-label={`Photo ${i + 1}`}>
+                  <button key={`${vi}-${i}`} className={`thumb ${i === index ? 'active' : ''}`} onClick={() => goTo(i)} aria-label={`Photo ${i + 1}`}>
                     <ProductImage path={path} thumb alt="" />
                   </button>
                 ))}
@@ -178,7 +206,7 @@ export default function Product() {
                 </Link>
               ))}
               {isNew(p) && <span className="tag tag-new">New arrival</span>}
-              {p.in_stock ? <span className="tag tag-ok">In stock</span> : <span className="tag tag-out">Sold out</span>}
+              {view.in_stock ? <span className="tag tag-ok">In stock</span> : <span className="tag tag-out">Sold out</span>}
             </div>
             {p.categories.includes('clearance') && (
               <Link to="/sale" className="pdp-sale">
@@ -191,25 +219,59 @@ export default function Product() {
             <h1 className="pdp-title">{p.title}</h1>
 
             <div className="pdp-price">
-              {displayPrice(p) == null ? (
-                <span className="price-request">{PRICE_ON_REQUEST}</span>
-              ) : (
-                <strong>{formatPrice(displayPrice(p))}</strong>
-              )}
+              {price == null ? <span className="price-request">{PRICE_ON_REQUEST}</span> : <strong>{formatPrice(price)}</strong>}
               {off > 0 && (
                 <>
-                  <s>{formatPrice(strikePrice(p))}</s>
+                  <s>{formatPrice(strikePrice(view))}</s>
                   <span className="save">{off}% off</span>
                 </>
               )}
             </div>
-            {off > 0 && <p className="pdp-saving">You save {formatPrice(strikePrice(p) - p.price)}</p>}
+            {off > 0 && <p className="pdp-saving">You save {formatPrice(strikePrice(view) - view.price)}</p>}
 
-            {p.sizes.length > 0 && (
+            {colourCount > 0 && (
               <div className="pdp-block">
-                <p className="label">Available sizes</p>
+                <p className="pick-label">
+                  Colour: <strong>{view.color}</strong>
+                </p>
+                <div className="swatches" role="radiogroup" aria-label="Colour">
+                  {p.variants.map((v, i) => {
+                    const vp = displayPrice(v)
+                    return (
+                      <button
+                        key={v.id}
+                        className={`swatch ${i === vi ? 'on' : ''} ${v.in_stock ? '' : 'is-out'}`}
+                        onClick={() => pickColour(i)}
+                        role="radio"
+                        aria-checked={i === vi}
+                        aria-label={`${v.color}${v.in_stock ? '' : ', sold out'}`}
+                      >
+                        <span className="swatch-img">
+                          <ProductImage path={v.images[0]} thumb alt="" />
+                        </span>
+                        <span className="swatch-name">{v.color}</span>
+                        <span className="swatch-price">
+                          {v.in_stock ? (vp == null ? 'Ask price' : formatPrice(vp)) : 'Sold out'}
+                          {v.in_stock && strikePrice(v) && <s>{formatPrice(strikePrice(v))}</s>}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
+            {view.sizes.length > 0 && (
+              <div className="pdp-block">
+                <p className="pick-label">
+                  Size: <strong>{size || <span className="muted">choose a size</span>}</strong>
+                </p>
                 <div className="size-list">
-                  {p.sizes.map((s) => <span key={s} className="size">{s}</span>)}
+                  {view.sizes.map((s) => (
+                    <button key={s} className={`size size-btn ${s === size ? 'on' : ''}`} onClick={() => setSize(s === size ? '' : s)} aria-pressed={s === size}>
+                      {s}
+                    </button>
+                  ))}
                 </div>
               </div>
             )}
@@ -228,7 +290,7 @@ export default function Product() {
                 ready for you.
               </p>
               <div className="cta-row">
-                <a className="btn btn-wa btn-lg" href={whatsappLink(p)} target="_blank" rel="noreferrer">
+                <a className="btn btn-wa btn-lg" href={order} target="_blank" rel="noreferrer">
                   <WhatsAppIcon /> Order on WhatsApp
                 </a>
                 <a className="btn btn-ghost btn-lg" href={telLink()}>
@@ -259,7 +321,7 @@ export default function Product() {
         <a className="btn btn-ghost" href={telLink()} aria-label="Call">
           <PhoneIcon />
         </a>
-        <a className="btn btn-wa" href={whatsappLink(p)} target="_blank" rel="noreferrer">
+        <a className="btn btn-wa" href={order} target="_blank" rel="noreferrer">
           <WhatsAppIcon /> Order on WhatsApp
         </a>
         <button className="btn btn-ghost" onClick={share} aria-label="Share">
