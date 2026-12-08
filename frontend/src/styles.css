@@ -2,7 +2,7 @@
    Warm ivory + sand neutrals, deep forest green as the brand colour,
    blush and clay (terracotta) for offers. Light theme only. */
 :root {
-  --bg: #f6f0e7;
+  --bg: #ffffff;
   --surface: #ffffff;
   --glow-1: rgba(240, 186, 164, 0.62);
   --glow-2: rgba(160, 205, 178, 0.55);
@@ -1096,3 +1096,6 @@ button.off-badge:hover { transform: scale(1.06) rotate(-4deg); }
 
 /* Product page: brand between the Back button and the photos */
 .back-link + .pdp-brand { margin: -4px 0 14px; font-size: 12.5px; }
+
+/* Pure white page: no coloured glow or grain behind the content */
+.ambient { display: none; }
