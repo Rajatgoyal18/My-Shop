@@ -235,28 +235,22 @@ export default function Product() {
                   Colour: <strong>{view.color}</strong>
                 </p>
                 <div className="swatches" role="radiogroup" aria-label="Colour">
-                  {p.variants.map((v, i) => {
-                    const vp = displayPrice(v)
-                    return (
-                      <button
-                        key={v.id}
-                        className={`swatch ${i === vi ? 'on' : ''} ${v.in_stock ? '' : 'is-out'}`}
-                        onClick={() => pickColour(i)}
-                        role="radio"
-                        aria-checked={i === vi}
-                        aria-label={`${v.color}${v.in_stock ? '' : ', sold out'}`}
-                      >
-                        <span className="swatch-img">
-                          <ProductImage path={v.images[0]} thumb alt="" />
-                        </span>
-                        <span className="swatch-name">{v.color}</span>
-                        <span className="swatch-price">
-                          {v.in_stock ? (vp == null ? 'Ask price' : formatPrice(vp)) : 'Sold out'}
-                          {v.in_stock && strikePrice(v) && <s>{formatPrice(strikePrice(v))}</s>}
-                        </span>
-                      </button>
-                    )
-                  })}
+                  {p.variants.map((v, i) => (
+                    <button
+                      key={v.id}
+                      className={`swatch ${i === vi ? 'on' : ''} ${v.in_stock ? '' : 'is-out'}`}
+                      onClick={() => pickColour(i)}
+                      role="radio"
+                      aria-checked={i === vi}
+                      aria-label={`${v.color}${v.in_stock ? '' : ', sold out'}`}
+                    >
+                      <span className="swatch-img">
+                        <ProductImage path={v.images[0]} thumb alt="" />
+                      </span>
+                      <span className="swatch-name">{v.color}</span>
+                      {!v.in_stock && <span className="swatch-out">Sold out</span>}
+                    </button>
+                  ))}
                 </div>
               </div>
             )}
